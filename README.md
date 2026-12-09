@@ -2,6 +2,8 @@
 
 Firefox Manifest V3 WebExtension for customizing Gmail's visual theme, surface darkness or light colors, email body styling, GUI line color and thickness, row spacing, and corner roundness directly inside Gmail with live updates.
 
+**[Install from Firefox Add-ons (AMO)](https://addons.mozilla.org/en-US/firefox/addon/gmail-ui-customizer/)**
+
 ## Screenshots
 
 ### In-Page Settings Modal
@@ -37,10 +39,14 @@ Firefox Manifest V3 WebExtension for customizing Gmail's visual theme, surface d
 
 ## Installation
 
+### From Firefox Add-ons (Recommended)
+
+- Install directly from [Gmail UI Customizer on Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/gmail-ui-customizer/).
+
 ### From GitHub Releases (`.xpi` / `.zip`)
 
 - Download the `.xpi` package from the [Releases](../../releases) page.
-  - Standard release Firefox requires Mozilla-signed add-ons for permanent installation (either install the signed release from Mozilla Add-ons once published, load the unsigned `.xpi` in Firefox Developer Edition / Nightly with `xpinstall.signatures.required` disabled, or extract the `.zip` and load `manifest.json` via `about:debugging`).
+  - Standard release Firefox requires Mozilla-signed add-ons for permanent installation (use the signed release from [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/gmail-ui-customizer/), load the unsigned `.xpi` in Firefox Developer Edition / Nightly with `xpinstall.signatures.required` disabled, or extract the `.zip` and load `manifest.json` via `about:debugging`).
 
 ### Temporary Installation in Standard Firefox
 
