@@ -1,0 +1,74 @@
+# Gmail UI Customizer
+
+Firefox Manifest V3 WebExtension for customizing Gmail's visual theme, surface darkness or light colors, email body styling, GUI line color and thickness, row spacing, and corner roundness directly inside Gmail with live updates.
+
+## Screenshots
+
+### In-Page Settings Modal
+![Settings Panel Open in Gmail](screenshots/settings-panel-omarchy.png)
+
+### Theme & Layout Views
+| Omarchy Theme (Inbox) | Border & Roundness Settings |
+| --- | --- |
+| ![Omarchy Inbox](screenshots/omarchy-inbox.png) | ![Midnight OLED Border & Roundness Settings](screenshots/border-roundness-settings.png) |
+
+| Bold Borders & Rounded Email Cards | Open Email Thread (`Theme Colors` Mode) |
+| --- | --- |
+| ![Soft Slate Bold Borders & Cards](screenshots/bold-borders-rounded-cards.png) | ![Open Email Thread in Omarchy](screenshots/open-email-omarchy.png) |
+
+### Light Palette Example
+![Soft Sage Light Theme](screenshots/soft-sage-light.png)
+
+---
+
+## Features
+
+- **Built-In Presets & Shade Slider**: Switch between *Charcoal Dark*, *Midnight OLED*, *Soft Slate*, *Warm Charcoal*, *Omarchy*, and *Soft Sage* (light), then shift surface lightness smoothly from `-25%` to `+25%`.
+- **Email Body Styling Modes**: Choose between *Theme Colors* (apply your palette to message backgrounds, text, links, quotes, and code blocks), *Adaptive Invert* (darkens bright HTML emails while keeping embedded media colors intact), or *Original*.
+- **Custom Color Pickers & Contrast Helper**: Customize *Outer Canvas*, *Sidebar*, *Top Header*, *Row Surface*, *Email Body*, *Unread Row*, *Hover Row*, *Accent*, *Primary Text*, *Muted Text*, and *Sidebar Text*, or click **Auto Text** for automatic contrast matching.
+- **GUI Line Customization**: Control border and divider color, opacity (`0%` to `100%`), and line thickness (`0 px` to `4 px`) without double lines in the email list or reading pane.
+- **Roundness & Spacing Controls**: Adjust corner roundness (`0 px` to `24 px`), gap between email rows (`0 px` to `18 px`), vertical row padding (`2 px` to `18 px`), and text scale (`85%` to `125%`) live without reloading Gmail.
+- **Centered Draggable Modal**: Opens over Gmail without dimming the page behind it so edits preview immediately; accessible from the Firefox toolbar icon or an optional top-bar shortcut next to Gmail's Settings gear.
+- **Backup & Restore**: Export and import custom theme configurations as JSON files, or toggle customization on/off anytime.
+
+---
+
+## Installation
+
+### From GitHub Releases (`.xpi` / `.zip`)
+
+- Download the `.xpi` package from the [Releases](../../releases) page.
+  - Standard release Firefox requires Mozilla-signed add-ons for permanent installation (either install the signed release from Mozilla Add-ons once published, load the unsigned `.xpi` in Firefox Developer Edition / Nightly with `xpinstall.signatures.required` disabled, or extract the `.zip` and load `manifest.json` via `about:debugging`).
+
+### Temporary Installation in Standard Firefox
+
+1. Clone or download this repository (or extract the release archive).
+2. Open `about:debugging#/runtime/this-firefox` in Firefox.
+3. Click **Load Temporary Add-on...**.
+4. Select `manifest.json`.
+5. Open `https://mail.google.com/` and click the extension icon or top-bar Customizer button.
+
+---
+
+## Building & Linting
+
+Build `gmail-ui-customizer-v<version>.zip` and `gmail-ui-customizer.xpi`:
+
+```bash
+./build.sh
+```
+
+Validate against Mozilla Add-ons rules with `web-ext`:
+
+```bash
+npx web-ext lint --ignore-files build.sh README.md "icons/icon.svg" "screenshots/*" "*.zip" "*.xpi"
+```
+
+---
+
+## Permissions & Privacy
+
+- `https://mail.google.com/*`: Styles Gmail and injects the in-page settings modal.
+- `storage`: Persists theme preferences locally via `browser.storage.local` (plus local page cache at `document_start` to prevent bright flashes on load).
+- `activeTab`: Allows the toolbar button to toggle the settings modal on the active Gmail tab.
+- **Data Collection**: None (`data_collection_permissions.required: ["none"]`). No external network requests, tracking, or telemetry.
