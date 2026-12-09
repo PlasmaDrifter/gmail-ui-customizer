@@ -20,13 +20,23 @@
 
     try {
       const gmailTabs = await browser.tabs.query({ url: GMAIL_URL_PATTERN });
-      if (gmailTabs.length > 0 && typeof gmailTabs[0].id === "number") {
-        const target = gmailTabs[0];
-        await browser.tabs.update(target.id, { active: true });
-        if (typeof target.windowId === "number") {
-          await browser.windows.update(target.windowId, { focused: true });
+      for (const target of gmailTabs) {
+        if (typeof target.id !== "number") {
+          continue;
         }
-        await toggleModalOnTab(target.id);
+        if (await toggleModalOnTab(target.id)) {
+          await browser.tabs.update(target.id, { active: true });
+          if (typeof target.windowId === "number") {
+            await browser.windows.update(target.windowId, { focused: true });
+          }
+          return;
+        }
+      }
+      if (gmailTabs.length > 0 && typeof gmailTabs[0].id === "number") {
+        await browser.tabs.update(gmailTabs[0].id, { active: true });
+        if (typeof gmailTabs[0].windowId === "number") {
+          await browser.windows.update(gmailTabs[0].windowId, { focused: true });
+        }
         return;
       }
     } catch (_err) {

@@ -186,17 +186,87 @@
       transform: translateX(16px);
     }
 
+    .tabs-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      background: #181c25;
+      border-bottom: 1px solid #2b3343;
+      flex-shrink: 0;
+    }
+
+    .tab-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 12px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: #9ba5b8;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+    }
+
+    .tab-btn:hover {
+      color: #e7ebf2;
+      background: #232836;
+    }
+
+    .tab-btn.active {
+      background: rgba(110, 168, 254, 0.18);
+      color: #ffffff;
+      border-color: rgba(110, 168, 254, 0.55);
+    }
+
+    .tab-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #6ea8fe;
+      display: none;
+    }
+
+    .tab-btn.has-active-dot .tab-dot {
+      display: inline-block;
+    }
+
     .body {
-      padding: 12px 14px;
+      flex: 1 1 auto;
+      min-height: 0;
+      padding: 10px 14px;
       overflow-y: auto;
       display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: max-content;
+    }
+
+    .tab-panel {
+      grid-area: 1 / 1;
+      display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 12px;
+      gap: 10px 12px;
       align-items: start;
+      align-self: start;
+      width: 100%;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .tab-panel.active {
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    .tab-panel-full {
+      grid-column: 1 / -1;
     }
 
     @media (max-width: 640px) {
-      .body {
+      .tab-panel {
         grid-template-columns: 1fr;
       }
     }
@@ -204,14 +274,14 @@
     .col {
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 8px;
     }
 
     .card {
       background: #1d212b;
       border: 1px solid #303746;
       border-radius: 10px;
-      padding: 10px;
+      padding: 9px 10px;
       display: flex;
       flex-direction: column;
       gap: 8px;
@@ -319,6 +389,75 @@
       font-weight: 600;
     }
 
+    .logo-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .logo-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 5px 6px;
+      border-radius: 7px;
+      border: 1px solid #353d4e;
+      background: var(--gmc-preview-header-bg, #252b38);
+      color: var(--gmc-preview-header-text, #e7ebf2);
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      overflow: hidden;
+      white-space: nowrap;
+      transition: border-color 0.15s, transform 0.1s;
+    }
+
+    .logo-btn:hover {
+      border-color: #6ea8fe;
+    }
+
+    .logo-btn.active {
+      border-color: #6ea8fe;
+      box-shadow: inset 0 0 0 1px #6ea8fe;
+      font-weight: 600;
+    }
+
+    .logo-btn-mono {
+      font-family: ui-monospace, "Cascadia Code", "Fira Code", Menlo, Consolas, monospace;
+      font-weight: 700;
+    }
+
+    .logo-btn .gmc-logo-svg {
+      flex-shrink: 0;
+      display: block;
+    }
+
+    .logo-btn .gmc-fill-accent {
+      fill: var(--gmc-preview-accent, #6ea8fe);
+    }
+
+    .logo-btn .gmc-stroke-accent {
+      stroke: var(--gmc-preview-accent, #6ea8fe);
+    }
+
+    .logo-btn .gmc-fill-header-text {
+      fill: var(--gmc-preview-header-text, #e7ebf2);
+    }
+
+    .logo-btn .gmc-stroke-header-text {
+      stroke: var(--gmc-preview-header-text, #e7ebf2);
+    }
+
+    .logo-btn .gmc-stroke-header-bg {
+      stroke: var(--gmc-preview-header-bg, #252b38);
+    }
+
+    .logo-btn .gmc-fill-accent-tint {
+      fill: var(--gmc-preview-accent, #6ea8fe);
+      fill-opacity: 0.18;
+    }
+
     .control-row {
       display: flex;
       flex-direction: column;
@@ -329,6 +468,10 @@
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 8px 12px;
+    }
+
+    .control-row-wide {
+      grid-column: 1 / -1;
     }
 
     .control-label-group {
@@ -432,6 +575,131 @@
       font-size: 12px;
       color: #dce2ec;
     }
+
+    .time-mode-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .helper-text {
+      font-size: 11px;
+      color: #9ba5b8;
+      line-height: 1.35;
+    }
+
+    .unread-preview-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--gmc-u-gap, 4px);
+      padding: 8px;
+      border-radius: 9px;
+      background: var(--gmc-u-canvas, #14161a);
+      border: 1px solid #2d3444;
+    }
+
+    .unread-preview-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: var(--gmc-u-radius, 8px);
+      border: 1px solid var(--gmc-u-line, #383f4c);
+      background: var(--gmc-u-surface, #1e2229);
+      color: var(--gmc-u-text, #e6e9ef);
+      font-size: 12px;
+    }
+
+    .unread-preview-row.is-unread {
+      background: var(--gmc-u-unread, #262d3a);
+      border-color: var(--gmc-u-border-effective, var(--gmc-u-line, #383f4c));
+      box-shadow: inset var(--gmc-u-stripe, 0px) 0 0 var(--gmc-u-accent, #6ea8fe);
+    }
+
+    .preview-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--gmc-u-accent, #6ea8fe);
+      flex-shrink: 0;
+      display: none;
+    }
+
+    .unread-preview-row.is-unread[data-dot="true"] .preview-dot {
+      display: inline-block;
+    }
+
+    .preview-sender {
+      width: 110px;
+      flex-shrink: 0;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .unread-preview-row.is-unread .preview-sender,
+    .unread-preview-row.is-unread .preview-subject {
+      font-weight: 700;
+    }
+
+    .preview-body {
+      flex: 1;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .preview-snippet {
+      color: var(--gmc-u-muted, #9aa3b2);
+      font-weight: 400;
+    }
+
+    .preview-time-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+      font-size: 11px;
+      color: var(--gmc-u-muted, #9aa3b2);
+    }
+
+    .preview-new-badge {
+      display: none;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--gmc-u-accent, #6ea8fe);
+      color: var(--gmc-u-accent-text, #ffffff);
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    .unread-preview-row.is-unread[data-time-mode="accent"] .preview-time-wrap,
+    .unread-preview-row.is-unread[data-time-mode="new_badge"] .preview-time-wrap {
+      color: var(--gmc-u-accent, #6ea8fe);
+      font-weight: 700;
+    }
+
+    .unread-preview-row.is-unread[data-time-mode="new_badge"] .preview-new-badge {
+      display: inline-flex;
+    }
+
+    .unread-preview-row.is-unread[data-time-mode="pill"] .preview-time-text {
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--gmc-u-time-pill, rgba(110, 168, 254, 0.22));
+      border: 1px solid var(--gmc-u-border, #6ea8fe);
+      color: var(--gmc-u-accent, #6ea8fe);
+      font-weight: 700;
+    }
+
+    .card-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
   `;
 
   const COLOR_CELLS = [
@@ -445,11 +713,13 @@
     { key: "accentColor", label: "Accent", wide: false },
     { key: "textPrimary", label: "Primary Text", wide: false },
     { key: "textMuted", label: "Muted Text", wide: false },
-    { key: "sidebarText", label: "Sidebar Text", wide: true }
+    { key: "sidebarText", label: "Sidebar Text", wide: false },
+    { key: "sidebarIconColor", label: "Sidebar Icons", wide: false }
   ];
 
   let hostEl = null;
   let refs = null;
+  let activeTab = "theme";
   let currentSettings = GMC.sanitizeSettings(GMC.DEFAULT_SETTINGS);
   let changeCallback = null;
   let dragOffset = { x: 0, y: 0 };
@@ -510,6 +780,20 @@
       btn.classList.toggle("active", btn.dataset.emailMode === s.emailBodyMode);
     }
 
+    const tokens = GMC.computeThemeTokens(s);
+    if (refs.dialog) {
+      refs.dialog.style.setProperty("--gmc-preview-accent", tokens.vars["--gmc-accent"]);
+      refs.dialog.style.setProperty("--gmc-preview-header-text", tokens.vars["--gmc-header-text"]);
+      refs.dialog.style.setProperty("--gmc-preview-header-bg", tokens.vars["--gmc-bg-header"]);
+    }
+    const logoInfo = (GMC.HEADER_LOGOS || []).find((item) => item.id === s.headerLogo);
+    if (refs.logoBadge) {
+      refs.logoBadge.textContent = logoInfo ? logoInfo.label : "Default";
+    }
+    for (const btn of refs.logoButtons) {
+      btn.classList.toggle("active", btn.dataset.headerLogo === s.headerLogo);
+    }
+
     const sign = s.shadeOffset > 0 ? "+" : "";
     refs.shadeOffset.input.value = String(s.shadeOffset);
     refs.shadeOffset.badge.textContent = `${sign}${s.shadeOffset}%`;
@@ -536,8 +820,71 @@
     refs.fontScale.input.value = String(s.fontScale);
     refs.fontScale.badge.textContent = `${s.fontScale}%`;
 
+    refs.sidebarFontScale.input.value = String(s.sidebarFontScale);
+    refs.sidebarFontScale.badge.textContent = `${s.sidebarFontScale}%`;
+
+    refs.sidebarIconScale.input.value = String(s.sidebarIconScale);
+    refs.sidebarIconScale.badge.textContent = `${s.sidebarIconScale}%`;
+
+    refs.sidebarCountScale.input.value = String(s.sidebarCountScale);
+    refs.sidebarCountScale.badge.textContent = `${s.sidebarCountScale}%`;
+
     for (const [key, input] of Object.entries(refs.colorInputs)) {
       input.value = s[key];
+    }
+
+    // Unread Emails tab controls & live preview
+    const hasUnreadExtras =
+      s.unreadStripeWidth > 0 ||
+      s.unreadDot ||
+      s.unreadTimeMode !== "none" ||
+      s.unreadBorderBoost ||
+      s.unreadBgBoost > 0;
+    if (refs.unreadTabBtn) {
+      refs.unreadTabBtn.classList.toggle("has-active-dot", hasUnreadExtras);
+    }
+
+    const activeUnreadColor = tokens.vars["--gmc-unread-accent"];
+    refs.unreadUseAccent.checked = s.unreadUseAccentColor;
+    refs.unreadColorInput.value = activeUnreadColor;
+    refs.unreadColorHex.textContent = activeUnreadColor;
+
+    refs.unreadBgBoost.input.value = String(s.unreadBgBoost);
+    refs.unreadBgBoost.badge.textContent = `+${s.unreadBgBoost}%`;
+
+    refs.unreadBorderBoost.checked = s.unreadBorderBoost;
+
+    refs.unreadStripeWidth.input.value = String(s.unreadStripeWidth);
+    refs.unreadStripeWidth.badge.textContent = s.unreadStripeWidth > 0 ? `${s.unreadStripeWidth} px` : "Off";
+
+    refs.unreadDot.checked = s.unreadDot;
+
+    for (const btn of refs.unreadTimeButtons) {
+      btn.classList.toggle("active", btn.dataset.unreadTime === s.unreadTimeMode);
+    }
+
+    if (refs.unreadPreviewBox && refs.unreadPreviewRow) {
+      const boxStyle = refs.unreadPreviewBox.style;
+      boxStyle.setProperty("--gmc-u-canvas", tokens.vars["--gmc-bg-canvas"]);
+      boxStyle.setProperty("--gmc-u-surface", tokens.vars["--gmc-bg-surface"]);
+      boxStyle.setProperty("--gmc-u-unread", tokens.vars["--gmc-bg-unread"]);
+      boxStyle.setProperty("--gmc-u-text", tokens.vars["--gmc-text-primary"]);
+      boxStyle.setProperty("--gmc-u-muted", tokens.vars["--gmc-text-muted"]);
+      boxStyle.setProperty("--gmc-u-accent", tokens.vars["--gmc-unread-accent"]);
+      boxStyle.setProperty("--gmc-u-accent-text", tokens.vars["--gmc-unread-accent-text"]);
+      boxStyle.setProperty("--gmc-u-line", tokens.vars["--gmc-line-color"]);
+      boxStyle.setProperty("--gmc-u-border", tokens.vars["--gmc-unread-border"]);
+      boxStyle.setProperty(
+        "--gmc-u-border-effective",
+        s.unreadBorderBoost ? tokens.vars["--gmc-unread-border"] : tokens.vars["--gmc-line-color"]
+      );
+      boxStyle.setProperty("--gmc-u-time-pill", tokens.vars["--gmc-unread-time-pill"]);
+      boxStyle.setProperty("--gmc-u-stripe", `${s.unreadStripeWidth}px`);
+      boxStyle.setProperty("--gmc-u-radius", `${Math.min(Math.round(s.cornerRadius * 0.65), 14)}px`);
+      boxStyle.setProperty("--gmc-u-gap", `${Math.max(Math.min(s.emailGap, 10), 4)}px`);
+
+      refs.unreadPreviewRow.dataset.dot = s.unreadDot ? "true" : "false";
+      refs.unreadPreviewRow.dataset.timeMode = s.unreadTimeMode;
     }
   }
 
@@ -547,11 +894,24 @@
     let startY = 0;
     let originX = 0;
     let originY = 0;
+    let dragBounds = null;
 
     headerEl.addEventListener("pointerdown", (e) => {
       if (e.button !== 0 || e.target.closest("button, label, input")) {
         return;
       }
+      const rect = dialogEl.getBoundingClientRect();
+      const baseLeft = rect.left - dragOffset.x;
+      const baseTop = rect.top - dragOffset.y;
+      const vw = globalScope.innerWidth || document.documentElement.clientWidth || 1024;
+      const vh = globalScope.innerHeight || document.documentElement.clientHeight || 768;
+      dragBounds = {
+        minX: 8 - baseLeft - rect.width * 0.75,
+        maxX: vw - 8 - rect.width * 0.25 - baseLeft,
+        minY: 8 - baseTop,
+        maxY: Math.max(8 - baseTop, vh - 48 - baseTop)
+      };
+
       dragging = true;
       startX = e.clientX;
       startY = e.clientY;
@@ -564,13 +924,20 @@
       if (!dragging) {
         return;
       }
-      dragOffset.x = originX + (e.clientX - startX);
-      dragOffset.y = originY + (e.clientY - startY);
+      let nextX = originX + (e.clientX - startX);
+      let nextY = originY + (e.clientY - startY);
+      if (dragBounds) {
+        nextX = Math.min(dragBounds.maxX, Math.max(dragBounds.minX, nextX));
+        nextY = Math.min(dragBounds.maxY, Math.max(dragBounds.minY, nextY));
+      }
+      dragOffset.x = nextX;
+      dragOffset.y = nextY;
       dialogEl.style.transform = `translate(${dragOffset.x}px, ${dragOffset.y}px)`;
     });
 
     const endDrag = () => {
       dragging = false;
+      dragBounds = null;
     };
     headerEl.addEventListener("pointerup", endDrag);
     headerEl.addEventListener("pointercancel", endDrag);
@@ -615,7 +982,10 @@
     const header = makeEl("div", "header");
     const titleGroup = makeEl("div", "title-group");
     const logo = makeEl("img", "logo");
-    logo.src = browser.runtime.getURL("icons/icon-32.png");
+    logo.src =
+      typeof browser !== "undefined" && browser.runtime && typeof browser.runtime.getURL === "function"
+        ? browser.runtime.getURL("icons/icon-32.png")
+        : "";
     logo.alt = "Gmail UI Customizer";
     const title = makeEl("span", "title", "Gmail UI Customizer");
     const livePill = makeEl("span", "live-pill", "Live");
@@ -659,8 +1029,41 @@
     header.appendChild(headerControls);
     setupDragging(header, dialog);
 
-    // Two-column body
+    // Two-column body with Tab switcher
+    const tabsBar = makeEl("div", "tabs-bar");
+    const themeTabBtn = makeEl("button", "tab-btn", "Theme & Layout");
+    themeTabBtn.type = "button";
+    themeTabBtn.dataset.tab = "theme";
+
+    const unreadTabBtn = makeEl("button", "tab-btn");
+    unreadTabBtn.type = "button";
+    unreadTabBtn.dataset.tab = "unread";
+    unreadTabBtn.appendChild(makeEl("span", "", "Unread Emails"));
+    unreadTabBtn.appendChild(makeEl("span", "tab-dot"));
+
+    tabsBar.appendChild(themeTabBtn);
+    tabsBar.appendChild(unreadTabBtn);
+
     const body = makeEl("div", "body");
+    const themePanel = makeEl("div", "tab-panel");
+    themePanel.dataset.tabPanel = "theme";
+    const unreadPanel = makeEl("div", "tab-panel");
+    unreadPanel.dataset.tabPanel = "unread";
+
+    const setActiveTab = (tabId) => {
+      activeTab = tabId === "unread" ? "unread" : "theme";
+      themeTabBtn.classList.toggle("active", activeTab === "theme");
+      unreadTabBtn.classList.toggle("active", activeTab === "unread");
+      themePanel.classList.toggle("active", activeTab === "theme");
+      unreadPanel.classList.toggle("active", activeTab === "unread");
+      themePanel.inert = activeTab !== "theme";
+      unreadPanel.inert = activeTab !== "unread";
+      body.scrollTop = 0;
+    };
+
+    themeTabBtn.addEventListener("click", () => setActiveTab("theme"));
+    unreadTabBtn.addEventListener("click", () => setActiveTab("unread"));
+
     const leftCol = makeEl("div", "col");
     const rightCol = makeEl("div", "col");
 
@@ -696,6 +1099,7 @@
           textPrimary: preset.textPrimary,
           textMuted: preset.textMuted,
           sidebarText: preset.sidebarText,
+          sidebarIconColor: preset.sidebarIconColor || preset.sidebarText,
           accentColor: preset.accentColor,
           lineColor: preset.lineColor,
           lineOpacity: preset.lineOpacity,
@@ -806,10 +1210,42 @@
     shortcutRow.appendChild(shortcutSwitch);
     shortcutCard.appendChild(shortcutRow);
 
+    // Left Card 5: Sidebar Text, Icons & Count Numbers
+    const sidebarScaleCard = makeEl("div", "card");
+    const sidebarScaleHeader = makeEl("div", "card-header");
+    sidebarScaleHeader.appendChild(makeEl("span", "card-title", "Sidebar Sizes"));
+
+    const sidebarFontScale = makeRangeRow("Sidebar Text", "gmcSidebarFontScale", 85, 150, 5);
+    sidebarFontScale.input.addEventListener("input", () => {
+      currentSettings.sidebarFontScale = Number(sidebarFontScale.input.value);
+      emitChange(false);
+    });
+
+    const sidebarCountScale = makeRangeRow("Inbox Counts", "gmcSidebarCountScale", 85, 175, 5);
+    sidebarCountScale.input.addEventListener("input", () => {
+      currentSettings.sidebarCountScale = Number(sidebarCountScale.input.value);
+      emitChange(false);
+    });
+
+    const sidebarIconScale = makeRangeRow("Sidebar Icons", "gmcSidebarIconScale", 85, 150, 5);
+    sidebarIconScale.row.classList.add("control-row-wide");
+    sidebarIconScale.input.addEventListener("input", () => {
+      currentSettings.sidebarIconScale = Number(sidebarIconScale.input.value);
+      emitChange(false);
+    });
+
+    const sidebarScaleGrid = makeEl("div", "slider-grid");
+    sidebarScaleGrid.appendChild(sidebarFontScale.row);
+    sidebarScaleGrid.appendChild(sidebarCountScale.row);
+    sidebarScaleGrid.appendChild(sidebarIconScale.row);
+    sidebarScaleCard.appendChild(sidebarScaleHeader);
+    sidebarScaleCard.appendChild(sidebarScaleGrid);
+
     leftCol.appendChild(presetCard);
     leftCol.appendChild(emailCard);
     leftCol.appendChild(linesCard);
     leftCol.appendChild(shortcutCard);
+    leftCol.appendChild(sidebarScaleCard);
 
     // Right Card 1: Spacing & Roundness
     const spacingCard = makeEl("div", "card");
@@ -864,6 +1300,7 @@
       currentSettings.textPrimary = isDark ? "#e6e9ef" : "#1f2328";
       currentSettings.textMuted = isDark ? "#9aa3b2" : "#59636e";
       currentSettings.sidebarText = sidebarIsDark ? "#dce2ec" : "#24201b";
+      currentSettings.sidebarIconColor = currentSettings.sidebarText;
       currentSettings.preset = "custom";
       emitChange(true);
     });
@@ -893,13 +1330,248 @@
     colorsCard.appendChild(colorGrid);
     colorsCard.appendChild(statusNote);
 
+    // Right Card 3: Custom Gmail Header Logo
+    const logoCard = makeEl("div", "card");
+    const logoHeader = makeEl("div", "card-header");
+    logoHeader.appendChild(makeEl("span", "card-title", "Gmail Header Logo"));
+    const logoBadge = makeEl("span", "badge");
+    logoHeader.appendChild(logoBadge);
+
+    const logoGrid = makeEl("div", "logo-grid");
+    const logoButtons = [];
+    for (const logoItem of GMC.HEADER_LOGOS || []) {
+      const btn = makeEl("button", logoItem.id === "terminal" ? "logo-btn logo-btn-mono" : "logo-btn");
+      btn.type = "button";
+      btn.dataset.headerLogo = logoItem.id;
+      if (typeof GMC.createLogoSvg === "function") {
+        const previewSvg = GMC.createLogoSvg(logoItem.id, document, 18, 14);
+        if (previewSvg) {
+          btn.appendChild(previewSvg);
+        }
+      }
+      btn.appendChild(makeEl("span", "", logoItem.label));
+      btn.addEventListener("click", () => {
+        currentSettings.headerLogo = logoItem.id;
+        emitChange(true);
+      });
+      logoButtons.push(btn);
+      logoGrid.appendChild(btn);
+    }
+    logoCard.appendChild(logoHeader);
+    logoCard.appendChild(logoGrid);
+
     rightCol.appendChild(spacingCard);
     rightCol.appendChild(colorsCard);
+    rightCol.appendChild(logoCard);
 
-    body.appendChild(leftCol);
-    body.appendChild(rightCol);
+    themePanel.appendChild(leftCol);
+    themePanel.appendChild(rightCol);
+
+    // Tab 2: Unread Emails
+    const unreadLeftCol = makeEl("div", "col");
+    const unreadRightCol = makeEl("div", "col");
+
+    const unreadColorCard = makeEl("div", "card");
+    const unreadColorHeader = makeEl("div", "card-header");
+    unreadColorHeader.appendChild(makeEl("span", "card-title", "Highlight Color & Tint"));
+
+    const matchAccentRow = makeEl("div", "toggle-row");
+    const matchAccentLabel = makeEl("label", "toggle-label", "Match Theme Accent Color");
+    matchAccentLabel.htmlFor = "gmcUnreadUseAccent";
+    const matchAccentSwitch = makeEl("label", "switch");
+    const unreadUseAccentInput = makeEl("input");
+    unreadUseAccentInput.type = "checkbox";
+    unreadUseAccentInput.id = "gmcUnreadUseAccent";
+    unreadUseAccentInput.addEventListener("change", () => {
+      currentSettings.unreadUseAccentColor = unreadUseAccentInput.checked;
+      emitChange(true);
+    });
+    matchAccentSwitch.appendChild(unreadUseAccentInput);
+    matchAccentSwitch.appendChild(makeEl("span", "slider"));
+    matchAccentRow.appendChild(matchAccentLabel);
+    matchAccentRow.appendChild(matchAccentSwitch);
+
+    const customUnreadRow = makeEl("div", "inline-color-row");
+    const customUnreadLabel = makeEl("label", "toggle-label", "Unread Highlight Color");
+    customUnreadLabel.htmlFor = "gmcUnreadColor";
+    const customUnreadPicker = makeEl("div", "color-picker-wrap");
+    const unreadColorInput = makeEl("input");
+    unreadColorInput.type = "color";
+    unreadColorInput.id = "gmcUnreadColor";
+    const unreadColorHex = makeEl("span", "hex-code");
+    unreadColorInput.addEventListener("input", () => {
+      currentSettings.unreadUseAccentColor = false;
+      currentSettings.unreadAccentColor = unreadColorInput.value;
+      emitChange(false);
+    });
+    customUnreadPicker.appendChild(unreadColorInput);
+    customUnreadPicker.appendChild(unreadColorHex);
+    customUnreadRow.appendChild(customUnreadLabel);
+    customUnreadRow.appendChild(customUnreadPicker);
+
+    const unreadBgBoost = makeRangeRow("Unread Background Boost", "gmcUnreadBgBoost", 0, 40, 5);
+    unreadBgBoost.input.addEventListener("input", () => {
+      currentSettings.unreadBgBoost = Number(unreadBgBoost.input.value);
+      emitChange(false);
+    });
+
+    const unreadBorderRow = makeEl("div", "toggle-row");
+    const unreadBorderLabel = makeEl("label", "toggle-label", "Highlight Unread Card Border");
+    unreadBorderLabel.htmlFor = "gmcUnreadBorder";
+    const unreadBorderSwitch = makeEl("label", "switch");
+    unreadBorderSwitch.title = "Adds an accent-tinted border around unread rows (especially visible with Email Gap)";
+    const unreadBorderInput = makeEl("input");
+    unreadBorderInput.type = "checkbox";
+    unreadBorderInput.id = "gmcUnreadBorder";
+    unreadBorderInput.addEventListener("change", () => {
+      currentSettings.unreadBorderBoost = unreadBorderInput.checked;
+      emitChange(true);
+    });
+    unreadBorderSwitch.appendChild(unreadBorderInput);
+    unreadBorderSwitch.appendChild(makeEl("span", "slider"));
+    unreadBorderRow.appendChild(unreadBorderLabel);
+    unreadBorderRow.appendChild(unreadBorderSwitch);
+
+    unreadColorCard.appendChild(unreadColorHeader);
+    unreadColorCard.appendChild(matchAccentRow);
+    unreadColorCard.appendChild(customUnreadRow);
+    unreadColorCard.appendChild(unreadBgBoost.row);
+    unreadColorCard.appendChild(unreadBorderRow);
+    unreadLeftCol.appendChild(unreadColorCard);
+
+    const unreadMarkersCard = makeEl("div", "card");
+    const unreadMarkersHeader = makeEl("div", "card-header");
+    unreadMarkersHeader.appendChild(makeEl("span", "card-title", "Unread Indicators"));
+    const unreadQuickActions = makeEl("div", "card-actions");
+    const unreadBalancedBtn = makeEl("button", "btn", "Balanced");
+    unreadBalancedBtn.type = "button";
+    unreadBalancedBtn.title = "Apply a clean left bar, dot, accent timestamp, and subtle background boost";
+    unreadBalancedBtn.addEventListener("click", () => {
+      currentSettings.unreadStripeWidth = 3;
+      currentSettings.unreadDot = true;
+      currentSettings.unreadTimeMode = "accent";
+      currentSettings.unreadBgBoost = 15;
+      currentSettings.unreadBorderBoost = false;
+      emitChange(true);
+    });
+    const unreadResetBtn = makeEl("button", "btn btn-danger", "Clear");
+    unreadResetBtn.type = "button";
+    unreadResetBtn.title = "Turn off extra unread highlights";
+    unreadResetBtn.addEventListener("click", () => {
+      currentSettings.unreadUseAccentColor = GMC.DEFAULT_SETTINGS.unreadUseAccentColor;
+      currentSettings.unreadAccentColor = currentSettings.accentColor;
+      currentSettings.unreadStripeWidth = 0;
+      currentSettings.unreadDot = false;
+      currentSettings.unreadTimeMode = "none";
+      currentSettings.unreadBorderBoost = false;
+      currentSettings.unreadBgBoost = 0;
+      emitChange(true);
+    });
+    unreadQuickActions.appendChild(unreadBalancedBtn);
+    unreadQuickActions.appendChild(unreadResetBtn);
+    unreadMarkersHeader.appendChild(unreadQuickActions);
+
+    const unreadStripeWidth = makeRangeRow("Left Accent Stripe", "gmcUnreadStripeWidth", 0, 6, 1);
+    unreadStripeWidth.input.addEventListener("input", () => {
+      currentSettings.unreadStripeWidth = Number(unreadStripeWidth.input.value);
+      emitChange(false);
+    });
+
+    const unreadDotRow = makeEl("div", "toggle-row");
+    const unreadDotLabel = makeEl("label", "toggle-label", "Unread Dot Next to Sender");
+    unreadDotLabel.htmlFor = "gmcUnreadDot";
+    const unreadDotSwitch = makeEl("label", "switch");
+    const unreadDotInput = makeEl("input");
+    unreadDotInput.type = "checkbox";
+    unreadDotInput.id = "gmcUnreadDot";
+    unreadDotInput.addEventListener("change", () => {
+      currentSettings.unreadDot = unreadDotInput.checked;
+      emitChange(true);
+    });
+    unreadDotSwitch.appendChild(unreadDotInput);
+    unreadDotSwitch.appendChild(makeEl("span", "slider"));
+    unreadDotRow.appendChild(unreadDotLabel);
+    unreadDotRow.appendChild(unreadDotSwitch);
+
+    const timeModeLabel = makeEl("div", "control-label-group");
+    timeModeLabel.appendChild(makeEl("span", "", "Timestamp & NEW Badge"));
+    const timeModeGrid = makeEl("div", "time-mode-grid");
+    const unreadTimeButtons = [];
+    for (const modeDef of GMC.UNREAD_TIME_MODES || []) {
+      const btn = makeEl("button", "mode-btn", modeDef.label);
+      btn.type = "button";
+      btn.dataset.unreadTime = modeDef.id;
+      btn.addEventListener("click", () => {
+        currentSettings.unreadTimeMode = modeDef.id;
+        emitChange(true);
+      });
+      unreadTimeButtons.push(btn);
+      timeModeGrid.appendChild(btn);
+    }
+
+    unreadMarkersCard.appendChild(unreadMarkersHeader);
+    unreadMarkersCard.appendChild(unreadStripeWidth.row);
+    unreadMarkersCard.appendChild(unreadDotRow);
+    unreadMarkersCard.appendChild(timeModeLabel);
+    unreadMarkersCard.appendChild(timeModeGrid);
+    unreadRightCol.appendChild(unreadMarkersCard);
+
+    // Full-width Live Row Preview
+    const unreadPreviewCard = makeEl("div", "card tab-panel-full");
+    const unreadPreviewHeader = makeEl("div", "card-header");
+    unreadPreviewHeader.appendChild(makeEl("span", "card-title", "Live Preview (Unread vs. Read)"));
+    unreadPreviewHeader.appendChild(makeEl("span", "helper-text", "Updates live with your active theme colors"));
+
+    const unreadPreviewBox = makeEl("div", "unread-preview-list");
+    const buildPreviewRow = (isUnread, senderText, subjectText, snippetText, timeText) => {
+      const row = makeEl("div", isUnread ? "unread-preview-row is-unread" : "unread-preview-row");
+      if (isUnread) {
+        row.appendChild(makeEl("span", "preview-dot"));
+      }
+      row.appendChild(makeEl("span", "preview-sender", senderText));
+      const bodySpan = makeEl("span", "preview-body");
+      bodySpan.appendChild(makeEl("span", "preview-subject", subjectText));
+      bodySpan.appendChild(makeEl("span", "preview-snippet", ` - ${snippetText}`));
+      row.appendChild(bodySpan);
+      const timeWrap = makeEl("span", "preview-time-wrap");
+      if (isUnread) {
+        timeWrap.appendChild(makeEl("span", "preview-new-badge", "NEW"));
+      }
+      timeWrap.appendChild(makeEl("span", "preview-time-text", timeText));
+      row.appendChild(timeWrap);
+      return row;
+    };
+
+    const unreadPreviewRow = buildPreviewRow(
+      true,
+      "Maya Lin",
+      "Release checklist ready for final review",
+      "All dark contrast and spacing checks passed cleanly.",
+      "10:14 AM"
+    );
+    const readPreviewRow = buildPreviewRow(
+      false,
+      "Alex Rivera",
+      "Re: Theme palette notes",
+      "Let's keep read message titles clear and legible.",
+      "Yesterday"
+    );
+    unreadPreviewBox.appendChild(unreadPreviewRow);
+    unreadPreviewBox.appendChild(readPreviewRow);
+
+    unreadPreviewCard.appendChild(unreadPreviewHeader);
+    unreadPreviewCard.appendChild(unreadPreviewBox);
+
+    unreadPanel.appendChild(unreadLeftCol);
+    unreadPanel.appendChild(unreadRightCol);
+    unreadPanel.appendChild(unreadPreviewCard);
+
+    body.appendChild(themePanel);
+    body.appendChild(unreadPanel);
+    setActiveTab(activeTab);
 
     dialog.appendChild(header);
+    dialog.appendChild(tabsBar);
     dialog.appendChild(body);
     backdrop.appendChild(dialog);
     shadow.appendChild(backdrop);
@@ -925,7 +1597,7 @@
       shadow.appendChild(anchor);
       anchor.click();
       anchor.remove();
-      URL.revokeObjectURL(url);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
       statusNote.textContent = "Theme exported.";
     });
 
@@ -940,7 +1612,11 @@
       }
       try {
         const text = await file.text();
-        currentSettings = GMC.sanitizeSettings(JSON.parse(text));
+        const parsed = JSON.parse(text);
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+          throw new Error("Invalid theme JSON");
+        }
+        currentSettings = GMC.sanitizeSettings(parsed);
         statusNote.textContent = "Theme imported.";
         emitChange(true);
       } catch (_err) {
@@ -951,11 +1627,16 @@
     });
 
     refs = {
+      dialog,
+      themeTabBtn,
+      unreadTabBtn,
       enabled: enabledInput,
       showHeaderButton: showHeaderBtnInput,
       presetBadge,
       presetButtons,
       emailModeButtons,
+      logoBadge,
+      logoButtons,
       shadeOffset,
       lineColor: lineColorInput,
       lineColorHex,
@@ -965,7 +1646,20 @@
       emailGap,
       rowPaddingY,
       fontScale,
+      sidebarFontScale,
+      sidebarIconScale,
+      sidebarCountScale,
       colorInputs,
+      unreadUseAccent: unreadUseAccentInput,
+      unreadColorInput,
+      unreadColorHex,
+      unreadBgBoost,
+      unreadBorderBoost: unreadBorderInput,
+      unreadStripeWidth,
+      unreadDot: unreadDotInput,
+      unreadTimeButtons,
+      unreadPreviewBox,
+      unreadPreviewRow,
       statusNote
     };
 

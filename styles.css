@@ -11,7 +11,6 @@ html[data-gmc-enabled="true"] body,
 html[data-gmc-enabled="true"] body > .nH,
 html[data-gmc-enabled="true"] .aAU,
 html[data-gmc-enabled="true"] .wl,
-html[data-gmc-enabled="true"] .aeF,
 html[data-gmc-enabled="true"] .bkK,
 html[data-gmc-enabled="true"] .bkL,
 html[data-gmc-enabled="true"] .bkL > .nH {
@@ -19,7 +18,13 @@ html[data-gmc-enabled="true"] .bkL > .nH {
   color: var(--gmc-text-primary) !important;
 }
 
-html[data-gmc-enabled="true"] * {
+html[data-gmc-enabled="true"],
+html[data-gmc-enabled="true"] body,
+html[data-gmc-enabled="true"] .aAU,
+html[data-gmc-enabled="true"] .Tm,
+html[data-gmc-enabled="true"] .aeJ,
+html[data-gmc-enabled="true"] div[role="navigation"],
+html[data-gmc-enabled="true"] div[role="main"] {
   scrollbar-color: var(--gmc-line-color) transparent;
 }
 
@@ -243,16 +248,162 @@ html[data-gmc-enabled="true"] div[role="navigation"] .bsU {
   font-weight: 600 !important;
 }
 
+/* Collapsed sidebar unread count pills: replace Gmail's red badge with theme accent */
+html[data-gmc-enabled="true"][data-gmc-sidebar-scheme] body :is(
+  .aeN.bhZ:not(.bym),
+  .bhZ:not(.bym),
+  [data-gmc-nav-collapsed="true"]:not(.bym)
+) div[role="navigation"] :is(.aim, .TO, .TN, .aio, .aAv, .H2, [role="treeitem"], [role="link"], div, span) .bsU,
+html[data-gmc-enabled="true"][data-gmc-sidebar-scheme] body :is(
+  .aeN.bhZ:not(.bym),
+  .bhZ:not(.bym),
+  [data-gmc-nav-collapsed="true"]:not(.bym)
+) .bsU,
+html[data-gmc-enabled="true"][data-gmc-sidebar-scheme] body div[role="navigation"]:is(.bhZ:not(.bym), [data-gmc-nav-collapsed="true"]:not(.bym)) .bsU,
+html[data-gmc-enabled="true"][data-gmc-sidebar-scheme] body div[role="navigation"] .bsU[data-gmc-badge-pill="true"],
+html[data-gmc-enabled="true"][data-gmc-sidebar-scheme] body [data-gmc-badge-pill="true"] {
+  background-color: var(--gmc-accent) !important;
+  background-image: none !important;
+  color: var(--gmc-accent-text) !important;
+  border: 1px solid var(--gmc-bg-sidebar) !important;
+  border-radius: 999px !important;
+  box-shadow: none !important;
+  box-sizing: border-box !important;
+  padding: 1px 5px !important;
+  min-width: 18px !important;
+  font-size: clamp(11px, calc(var(--gmc-sidebar-count-size, 12px) * 0.88), 14px) !important;
+  line-height: 1.25 !important;
+  text-align: center !important;
+  font-weight: 700 !important;
+}
+
+html[data-gmc-enabled="true"][data-gmc-sidebar-scheme] body :is(
+  .aeN.bhZ:not(.bym),
+  .bhZ:not(.bym),
+  [data-gmc-nav-collapsed="true"]:not(.bym)
+) div[role="navigation"] .bsU *,
+html[data-gmc-enabled="true"][data-gmc-sidebar-scheme] body :is(
+  .aeN.bhZ:not(.bym),
+  .bhZ:not(.bym),
+  [data-gmc-nav-collapsed="true"]:not(.bym)
+) .bsU *,
+html[data-gmc-enabled="true"][data-gmc-sidebar-scheme] body div[role="navigation"]:is(.bhZ:not(.bym), [data-gmc-nav-collapsed="true"]:not(.bym)) .bsU *,
+html[data-gmc-enabled="true"][data-gmc-sidebar-scheme] body [data-gmc-badge-pill="true"] * {
+  background-color: transparent !important;
+  background-image: none !important;
+  color: var(--gmc-accent-text) !important;
+  box-shadow: none !important;
+}
+
+html[data-gmc-enabled="true"][data-gmc-sidebar-scheme] body :is(
+  .aeN.bhZ:not(.bym),
+  .bhZ:not(.bym),
+  [data-gmc-nav-collapsed="true"]:not(.bym)
+) .bsU::before,
+html[data-gmc-enabled="true"][data-gmc-sidebar-scheme] body :is(
+  .aeN.bhZ:not(.bym),
+  .bhZ:not(.bym),
+  [data-gmc-nav-collapsed="true"]:not(.bym)
+) .bsU::after,
+html[data-gmc-enabled="true"][data-gmc-sidebar-scheme] body [data-gmc-badge-pill="true"]::before,
+html[data-gmc-enabled="true"][data-gmc-sidebar-scheme] body [data-gmc-badge-pill="true"]::after {
+  background-color: transparent !important;
+  background-image: none !important;
+  color: var(--gmc-accent-text) !important;
+  box-shadow: none !important;
+}
+
+html[data-gmc-enabled="true"][data-gmc-sidebar-scheme] body :is(
+  .aeN.bhZ:not(.bym),
+  .bhZ:not(.bym),
+  [data-gmc-nav-collapsed="true"]:not(.bym)
+) div[role="navigation"] .bsU,
+html[data-gmc-enabled="true"][data-gmc-sidebar-scheme] body div[role="navigation"]:is(.bhZ:not(.bym), [data-gmc-nav-collapsed="true"]:not(.bym)) .bsU,
+html[data-gmc-enabled="true"][data-gmc-sidebar-scheme] body :is(.aeN.bhZ:not(.bym), [data-gmc-nav-collapsed="true"]:not(.bym)) .bsU,
+html[data-gmc-enabled="true"][data-gmc-sidebar-scheme] body div[role="navigation"] .bsU[data-gmc-badge-pill="true"] {
+  transform: translate(
+    calc(7px * max(var(--gmc-sidebar-icon-scale, 1), 1)),
+    calc(-3px * max(var(--gmc-sidebar-icon-scale, 1), 1))
+  ) !important;
+}
+
+/* Hover-peek expansion (.bym): revert badge back to plain sidebar text number */
+html[data-gmc-enabled="true"][data-gmc-sidebar-scheme] body :is(.aeN.bym, .bhZ.bym, div[role="navigation"].bym) .bsU {
+  background-color: transparent !important;
+  border: none !important;
+  padding: 0 !important;
+  min-width: 0 !important;
+  transform: none !important;
+  color: var(--gmc-accent) !important;
+  font-weight: 600 !important;
+}
+
+/* Optional scaled sidebar folder/label text, icons & email count numbers */
+html[data-gmc-enabled="true"]:is([data-gmc-sidebar-font-scaled="true"], [data-gmc-sidebar-icon-scaled="true"], [data-gmc-sidebar-count-scaled="true"]) div[role="navigation"] .TO,
+html[data-gmc-enabled="true"]:is([data-gmc-sidebar-font-scaled="true"], [data-gmc-sidebar-icon-scaled="true"], [data-gmc-sidebar-count-scaled="true"]) div[role="navigation"] .TN {
+  height: auto !important;
+  min-height: max(32px, calc(32px * var(--gmc-sidebar-icon-scale, 1))) !important;
+}
+
+html[data-gmc-enabled="true"][data-gmc-sidebar-icon-scaled="true"] div[role="navigation"] :is(
+  [class*="aHS-"] .qj,
+  .qj[class*="aHS-"],
+  .n6 .qj:not([style]),
+  .CL,
+  .H2 [role="button"],
+  .aAv [role="button"],
+  [data-gmc-nav-synced],
+  .p9
+) {
+  transform: scale(var(--gmc-sidebar-icon-scale, 1)) !important;
+  transform-origin: center !important;
+}
+
+html[data-gmc-enabled="true"][data-gmc-sidebar-icon-scaled="true"] :is(
+  .aeN:not(.bhZ):not([data-gmc-nav-collapsed="true"]),
+  .aeN.bym
+) div[role="navigation"] .qj {
+  margin-right: calc(18px + max(var(--gmc-sidebar-icon-scale, 1) - 1, 0) * 14px) !important;
+}
+
+html[data-gmc-enabled="true"][data-gmc-sidebar-font-scaled="true"] div[role="navigation"] :is(
+  .n0,
+  .nU,
+  .aio,
+  .CJ,
+  .Yb,
+  .aAv span:not(.bsU),
+  .H2 span:not(.bsU),
+  [role="treeitem"] a:not(.bsU),
+  [role="link"]:not(.T-I-KE)
+):not(.bsU) {
+  font-size: var(--gmc-sidebar-font-size) !important;
+  line-height: 1.35 !important;
+}
+
+html[data-gmc-enabled="true"][data-gmc-sidebar-count-scaled="true"] div[role="navigation"] .bsU,
+html[data-gmc-enabled="true"][data-gmc-sidebar-count-scaled="true"] div[role="navigation"] .bsU * {
+  font-size: var(--gmc-sidebar-count-size) !important;
+  line-height: 1.25 !important;
+  flex-shrink: 0 !important;
+}
+
 /* ==========================================================================
    4. Main Content Shell, Toolbar & Category Tabs
    ========================================================================== */
 
 html[data-gmc-enabled="true"] div[role="main"],
 html[data-gmc-enabled="true"] div[role="main"] .nH,
+html[data-gmc-enabled="true"] .bkK > .nH,
+html[data-gmc-enabled="true"] .aeF,
+html[data-gmc-enabled="true"] .aeF > .nH,
+html[data-gmc-enabled="true"] .aeF > .nH > .nH,
 html[data-gmc-enabled="true"] .aeJ,
 html[data-gmc-enabled="true"] .AO,
 html[data-gmc-enabled="true"] .aDP,
-html[data-gmc-enabled="true"] .Tm {
+html[data-gmc-enabled="true"] .Tm,
+html[data-gmc-enabled="true"] .aeG,
+html[data-gmc-enabled="true"] .l2 {
   background-color: var(--gmc-bg-surface) !important;
   color: var(--gmc-text-primary) !important;
 }
@@ -268,7 +419,7 @@ html[data-gmc-enabled="true"] .aeJ {
   border-radius: 0 !important;
 }
 
-/* Action Toolbar (explicitly keep inner .nH wrappers unified with surface) */
+/* Action Toolbar (explicitly keep inner wrappers unified and borderless) */
 html[data-gmc-enabled="true"] .G-atb,
 html[data-gmc-enabled="true"] .G-atb .nH,
 html[data-gmc-enabled="true"] .aeH,
@@ -278,15 +429,23 @@ html[data-gmc-enabled="true"] [gh="tm"] .nH,
 html[data-gmc-enabled="true"] [gh="mtb"],
 html[data-gmc-enabled="true"] [gh="mtb"] .nH,
 html[data-gmc-enabled="true"] .aqK,
-html[data-gmc-enabled="true"] .aqL {
+html[data-gmc-enabled="true"] .aqL,
+html[data-gmc-enabled="true"] .bzn {
   background-color: var(--gmc-bg-surface) !important;
   color: var(--gmc-text-primary) !important;
   box-shadow: none !important;
 }
 
+html[data-gmc-enabled="true"] [gh="mtb"],
+html[data-gmc-enabled="true"] .bzn,
+html[data-gmc-enabled="true"] .aqK,
+html[data-gmc-enabled="true"] .aqL {
+  border: none !important;
+  border-bottom: none !important;
+}
+
 html[data-gmc-enabled="true"] .G-atb,
-html[data-gmc-enabled="true"] [gh="tm"],
-html[data-gmc-enabled="true"] [gh="mtb"] {
+html[data-gmc-enabled="true"] [gh="tm"]:not(:has(.G-atb)) {
   border-bottom: var(--gmc-line-width) solid var(--gmc-line-color) !important;
 }
 
@@ -312,8 +471,6 @@ html[data-gmc-enabled="true"] .G-atb .T-I-ax7,
 html[data-gmc-enabled="true"] .aeH .T-I,
 html[data-gmc-enabled="true"] .aeH .T-I-ax7,
 html[data-gmc-enabled="true"] .aeH .J-JN-M-I,
-html[data-gmc-enabled="true"] .aeH .ita-kd-icon-button,
-html[data-gmc-enabled="true"] .aeH .ita-kd-icon,
 html[data-gmc-enabled="true"] .aeH .J-Z-I,
 html[data-gmc-enabled="true"] .aqK .T-I,
 html[data-gmc-enabled="true"] .aqK .T-I-ax7,
@@ -322,7 +479,9 @@ html[data-gmc-enabled="true"] .bzn .T-I-ax7,
 html[data-gmc-enabled="true"] [gh="tm"] .T-I,
 html[data-gmc-enabled="true"] [gh="tm"] .T-I-ax7,
 html[data-gmc-enabled="true"] [gh="mtb"] .T-I,
-html[data-gmc-enabled="true"] [gh="mtb"] .T-I-ax7 {
+html[data-gmc-enabled="true"] [gh="mtb"] .T-I-ax7,
+html[data-gmc-enabled="true"] .ita-kd-inputtools-div,
+html[data-gmc-enabled="true"] .ita-kd-icon-button {
   background-color: transparent !important;
   background-image: none !important;
   color: var(--gmc-text-primary) !important;
@@ -330,14 +489,36 @@ html[data-gmc-enabled="true"] [gh="mtb"] .T-I-ax7 {
   box-shadow: none !important;
 }
 
+html[data-gmc-enabled="true"] .ita-kd-icon-button {
+  border-radius: var(--gmc-radius-sm) !important;
+  opacity: 1 !important;
+}
+
+html[data-gmc-enabled="true"] .ita-kd-icon-button .ita-kd-icon,
+html[data-gmc-enabled="true"] .ita-kd-icon-button .ita-kd-icon-span {
+  opacity: 1 !important;
+}
+
 html[data-gmc-enabled="true"] .G-atb .T-I:hover,
 html[data-gmc-enabled="true"] .aeH .T-I:hover,
 html[data-gmc-enabled="true"] .aeH .J-JN-M-I:hover,
+html[data-gmc-enabled="true"] .ita-kd-icon-button:hover,
+html[data-gmc-enabled="true"] .ita-kd-icon-button-hover,
 html[data-gmc-enabled="true"] .aqK .T-I:hover,
 html[data-gmc-enabled="true"] .bzn .T-I:hover,
 html[data-gmc-enabled="true"] [gh="tm"] .T-I:hover,
 html[data-gmc-enabled="true"] [gh="mtb"] .T-I:hover {
   background-color: var(--gmc-bg-hover) !important;
+  background-image: none !important;
+}
+
+html[data-gmc-enabled="true"] .ita-kd-icon-button.ita-kd-selected,
+html[data-gmc-enabled="true"] .ita-kd-icon-button-selected,
+html[data-gmc-enabled="true"] .ita-kd-icon-button[aria-pressed="true"],
+html[data-gmc-enabled="true"] .ita-kd-icon-button[aria-expanded="true"] {
+  background-color: var(--gmc-bg-pill) !important;
+  background-image: none !important;
+  box-shadow: inset 0 0 0 1px var(--gmc-accent) !important;
 }
 
 html[data-gmc-enabled="true"] .G-atb .Dj,
@@ -470,10 +651,243 @@ html[data-gmc-enabled="true"] tr.zA .xW {
   color: var(--gmc-text-muted) !important;
 }
 
-/* Row hover quick-action strip */
+/* Custom Unread Email Indicators (Stripe, Dot, Border Highlight, Accent/Pill/NEW Timestamp) */
+html[data-gmc-enabled="true"][data-gmc-unread-stripe="true"] div[role="main"] table[role="grid"] tr.zA.zE,
+html[data-gmc-enabled="true"][data-gmc-unread-stripe="true"] div[role="main"] table[role="grid"] tr[role="row"].zE {
+  box-shadow: inset var(--gmc-unread-stripe-width) 0 0 var(--gmc-unread-accent) !important;
+}
+
+html[data-gmc-enabled="true"][data-gmc-unread-border="true"][data-gmc-has-gap="true"] div[role="main"] table[role="grid"] tr.zA.zE,
+html[data-gmc-enabled="true"][data-gmc-unread-border="true"][data-gmc-has-gap="true"] div[role="main"] table[role="grid"] tr[role="row"].zE {
+  border-color: var(--gmc-unread-border) !important;
+}
+
+html[data-gmc-enabled="true"][data-gmc-unread-border="true"][data-gmc-has-gap="false"] div[role="main"] table[role="grid"] tr.zA.zE,
+html[data-gmc-enabled="true"][data-gmc-unread-border="true"][data-gmc-has-gap="false"] div[role="main"] table[role="grid"] tr[role="row"].zE {
+  outline: max(var(--gmc-line-width), 1px) solid var(--gmc-unread-border) !important;
+  outline-offset: -1px;
+}
+
+html[data-gmc-enabled="true"][data-gmc-unread-dot="true"] div[role="main"] table[role="grid"] tr.zA.zE td.yX::before,
+html[data-gmc-enabled="true"][data-gmc-unread-dot="true"] div[role="main"] table[role="grid"] tr[role="row"].zE td.yX::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: var(--gmc-unread-accent);
+  margin-right: 8px;
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+
+html[data-gmc-enabled="true"][data-gmc-unread-time="accent"] div[role="main"] table[role="grid"] tr.zA.zE td.xW,
+html[data-gmc-enabled="true"][data-gmc-unread-time="accent"] div[role="main"] table[role="grid"] tr.zA.zE td.xW * {
+  color: var(--gmc-unread-accent) !important;
+  font-weight: 700 !important;
+}
+
+html[data-gmc-enabled="true"][data-gmc-unread-time="pill"] div[role="main"] table[role="grid"] tr.zA.zE td.xW {
+  flex: 0 0 auto !important;
+  width: auto !important;
+  max-width: none !important;
+  overflow: visible !important;
+}
+
+html[data-gmc-enabled="true"][data-gmc-unread-time="pill"] div[role="main"] table[role="grid"] tr.zA.zE td.xW > span,
+html[data-gmc-enabled="true"][data-gmc-unread-time="pill"] div[role="main"] table[role="grid"] tr.zA.zE td.xW:not(:has(> *)) {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px !important;
+  border-radius: 999px !important;
+  background-color: var(--gmc-unread-time-pill) !important;
+  border: 1px solid var(--gmc-unread-border) !important;
+  color: var(--gmc-unread-accent) !important;
+  font-weight: 700 !important;
+  line-height: 1.3;
+}
+
+html[data-gmc-enabled="true"][data-gmc-unread-time="pill"] div[role="main"] table[role="grid"] tr.zA.zE td.xW > span * {
+  color: var(--gmc-unread-accent) !important;
+  font-weight: 700 !important;
+}
+
+html[data-gmc-enabled="true"][data-gmc-unread-time="new_badge"] div[role="main"] table[role="grid"] tr.zA.zE td.xW {
+  flex: 0 0 auto !important;
+  width: auto !important;
+  max-width: none !important;
+  overflow: visible !important;
+  color: var(--gmc-unread-accent) !important;
+  font-weight: 700 !important;
+}
+
+html[data-gmc-enabled="true"][data-gmc-unread-time="new_badge"] div[role="main"] table[role="grid"] tr.zA.zE td.xW * {
+  color: var(--gmc-unread-accent) !important;
+  font-weight: 700 !important;
+}
+
+html[data-gmc-enabled="true"][data-gmc-unread-time="new_badge"] div[role="main"] table[role="grid"] tr.zA.zE td.xW::before {
+  content: "NEW";
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  margin-right: 6px;
+  border-radius: 999px;
+  background-color: var(--gmc-unread-accent);
+  color: var(--gmc-unread-accent-text);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.4;
+  vertical-align: middle;
+}
+
+/* Row hover quick-action strip & high-contrast action buttons across all themes */
+html[data-gmc-enabled="true"] tr.zA td.bq4,
+html[data-gmc-enabled="true"] tr.zA .bqY {
+  opacity: 1 !important;
+}
+
 html[data-gmc-enabled="true"] tr.zA .bqY {
   background-color: var(--gmc-bg-hover) !important;
   border-radius: var(--gmc-radius-sm) !important;
+}
+
+html[data-gmc-enabled="true"] tr.zA .bqY .bqX,
+html[data-gmc-enabled="true"] tr.zA .bqY [data-gmc-row-act] {
+  opacity: 1 !important;
+  background-color: transparent !important;
+  border-radius: var(--gmc-radius-sm) !important;
+  box-shadow: none !important;
+  transition: background-color 0.14s ease !important;
+}
+
+html[data-gmc-enabled="true"] tr.zA .bqY .bqX[data-gmc-row-act="glyph"] {
+  background-image: none !important;
+  mask-image: none !important;
+  -webkit-mask-image: none !important;
+}
+
+html[data-gmc-enabled="true"] tr.zA .bqY .bqX > .gmc-bq-glyph:not([data-gmc-masked="true"]) {
+  background-color: transparent !important;
+}
+
+html[data-gmc-enabled="true"] tr.zA .bqY .bqX > .gmc-bq-glyph[data-gmc-masked="true"] {
+  background-color: var(--gmc-text-primary) !important;
+}
+
+html[data-gmc-enabled="true"] tr.zA .bqY .bqX > .gmc-bq-glyph,
+html[data-gmc-enabled="true"] .gmc-comp-glyph,
+html[data-gmc-enabled="true"] .gmc-compose-glyph,
+html[data-gmc-enabled="true"] .gmc-compose-hdr-glyph,
+html[data-gmc-enabled="true"] .gmc-thread-glyph,
+html[data-gmc-enabled="true"] .gmc-nav-glyph {
+  position: absolute !important;
+  inset: 0 !important;
+  display: block !important;
+  pointer-events: none !important;
+  margin: 0 !important;
+  border-radius: inherit !important;
+}
+
+html:not([data-gmc-enabled="true"]) .gmc-bq-glyph,
+html:not([data-gmc-enabled="true"]) .gmc-comp-glyph,
+html:not([data-gmc-enabled="true"]) .gmc-compose-glyph,
+html:not([data-gmc-enabled="true"]) .gmc-compose-hdr-glyph,
+html:not([data-gmc-enabled="true"]) .gmc-thread-glyph,
+html:not([data-gmc-enabled="true"]) .gmc-nav-glyph {
+  display: none !important;
+}
+
+/* Guard against CSS invert(1) ever turning a hovered background fill into a white blob */
+html[data-gmc-enabled="true"] tr.zA .bqY .bqX[data-gmc-row-act="self"]:hover {
+  background-color: transparent !important;
+}
+
+html[data-gmc-enabled="true"][data-gmc-scheme="dark"] tr.zA .bqY .bqX:not([data-gmc-row-act="self"]):hover {
+  background-color: color-mix(in srgb, var(--gmc-accent) 28%, transparent) !important;
+}
+
+html[data-gmc-enabled="true"][data-gmc-scheme="light"] tr.zA .bqY .bqX:not([data-gmc-row-act="self"]):hover {
+  background-color: color-mix(in srgb, var(--gmc-accent) 18%, transparent) !important;
+}
+
+html[data-gmc-enabled="true"][data-gmc-scheme="dark"] tr.zA .bqY .bqX:not([data-gmc-row-act="self"]):is(
+  .bru,
+  [data-tooltip*="Delete" i],
+  [aria-label*="Delete" i],
+  [data-tooltip*="Trash" i],
+  [aria-label*="Trash" i],
+  :has([data-tooltip*="Delete" i], [aria-label*="Delete" i], [data-tooltip*="Trash" i], [aria-label*="Trash" i])
+):hover {
+  background-color: rgba(239, 68, 68, 0.38) !important;
+}
+
+html[data-gmc-enabled="true"][data-gmc-scheme="light"] tr.zA .bqY .bqX:not([data-gmc-row-act="self"]):is(
+  .bru,
+  [data-tooltip*="Delete" i],
+  [aria-label*="Delete" i],
+  [data-tooltip*="Trash" i],
+  [aria-label*="Trash" i],
+  :has([data-tooltip*="Delete" i], [aria-label*="Delete" i], [data-tooltip*="Trash" i], [aria-label*="Trash" i])
+):hover {
+  background-color: rgba(220, 38, 38, 0.22) !important;
+}
+
+html[data-gmc-enabled="true"] tr.zA .bqY .bqX::before,
+html[data-gmc-enabled="true"] tr.zA .bqY .bqX::after,
+html[data-gmc-enabled="true"] tr.zA .bqY .bqX:hover::before,
+html[data-gmc-enabled="true"] tr.zA .bqY .bqX:hover::after {
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+
+html[data-gmc-enabled="true"] tr.zA .bqY .bqX svg,
+html[data-gmc-enabled="true"] tr.zA .bqY svg[data-gmc-row-act="svg"],
+html[data-gmc-enabled="true"] tr.zA .bqY [data-gmc-row-act="svg"] svg {
+  color: var(--gmc-text-primary) !important;
+  fill: currentColor !important;
+  opacity: 1 !important;
+}
+
+html[data-gmc-enabled="true"][data-gmc-scheme="dark"] tr.zA .bqY .bqX::before,
+html[data-gmc-enabled="true"][data-gmc-scheme="dark"] tr.zA .bqY .bqX > .gmc-bq-glyph,
+html[data-gmc-enabled="true"][data-gmc-scheme="dark"] tr.zA .bqY [data-gmc-row-act="self"],
+html[data-gmc-enabled="true"][data-gmc-scheme="dark"] tr.zA .bqY [data-gmc-row-act="before"]::before,
+html[data-gmc-enabled="true"][data-gmc-scheme="dark"] tr.zA .bqY [data-gmc-row-act="after"]::after,
+html[data-gmc-enabled="true"][data-gmc-scheme="dark"] tr.zA .bqY img[data-gmc-row-act="img"],
+html[data-gmc-enabled="true"][data-gmc-scheme="dark"] tr.zA .bqY [data-gmc-row-act="img"] img {
+  filter: invert(1) grayscale(1) contrast(1.8) brightness(1.45) !important;
+  opacity: 0.94 !important;
+}
+
+html[data-gmc-enabled="true"][data-gmc-scheme="dark"] tr.zA .bqY .bqX:hover::before,
+html[data-gmc-enabled="true"][data-gmc-scheme="dark"] tr.zA .bqY .bqX:hover > .gmc-bq-glyph,
+html[data-gmc-enabled="true"][data-gmc-scheme="dark"] tr.zA .bqY .bqX:hover [data-gmc-row-act="self"],
+html[data-gmc-enabled="true"][data-gmc-scheme="dark"] tr.zA .bqY .bqX:hover [data-gmc-row-act="after"]::after,
+html[data-gmc-enabled="true"][data-gmc-scheme="dark"] tr.zA .bqY .bqX:hover img[data-gmc-row-act="img"] {
+  filter: invert(1) grayscale(1) contrast(1.9) brightness(1.75) !important;
+  opacity: 1 !important;
+}
+
+html[data-gmc-enabled="true"][data-gmc-scheme="light"] tr.zA .bqY .bqX::before,
+html[data-gmc-enabled="true"][data-gmc-scheme="light"] tr.zA .bqY .bqX > .gmc-bq-glyph,
+html[data-gmc-enabled="true"][data-gmc-scheme="light"] tr.zA .bqY [data-gmc-row-act="self"],
+html[data-gmc-enabled="true"][data-gmc-scheme="light"] tr.zA .bqY [data-gmc-row-act="before"]::before,
+html[data-gmc-enabled="true"][data-gmc-scheme="light"] tr.zA .bqY [data-gmc-row-act="after"]::after,
+html[data-gmc-enabled="true"][data-gmc-scheme="light"] tr.zA .bqY img[data-gmc-row-act="img"],
+html[data-gmc-enabled="true"][data-gmc-scheme="light"] tr.zA .bqY [data-gmc-row-act="img"] img {
+  filter: grayscale(1) contrast(1.75) brightness(0.42) !important;
+  opacity: 0.92 !important;
+}
+
+html[data-gmc-enabled="true"][data-gmc-scheme="light"] tr.zA .bqY .bqX:hover::before,
+html[data-gmc-enabled="true"][data-gmc-scheme="light"] tr.zA .bqY .bqX:hover > .gmc-bq-glyph,
+html[data-gmc-enabled="true"][data-gmc-scheme="light"] tr.zA .bqY .bqX:hover [data-gmc-row-act="self"],
+html[data-gmc-enabled="true"][data-gmc-scheme="light"] tr.zA .bqY .bqX:hover [data-gmc-row-act="after"]::after,
+html[data-gmc-enabled="true"][data-gmc-scheme="light"] tr.zA .bqY .bqX:hover img[data-gmc-row-act="img"] {
+  filter: grayscale(1) contrast(1.9) brightness(0.24) !important;
+  opacity: 1 !important;
 }
 
 /* Inbox section headers, Spam/Trash notices, empty states, attachment chips & toasts */
@@ -578,18 +992,61 @@ html[data-gmc-enabled="true"] .Bs.nH.iY {
   color: var(--gmc-text-primary) !important;
 }
 
-/* Individual message cards inside a thread */
+/* Individual message cards inside a thread (single outer border + transparent inner wrappers so corners connect) */
 html[data-gmc-enabled="true"] div[role="main"] [role="listitem"],
-html[data-gmc-enabled="true"] .kv,
-html[data-gmc-enabled="true"] .kQ,
-html[data-gmc-enabled="true"] .h7,
-html[data-gmc-enabled="true"] .adn.ads {
+html[data-gmc-enabled="true"] :is(.kv, .kQ, .h7, .adn.ads):not([role="listitem"] *):not(:is(.kv, .kQ, .h7) *) {
   background-color: var(--gmc-bg-email) !important;
   color: var(--gmc-text-primary) !important;
   border: var(--gmc-line-width) solid var(--gmc-line-color) !important;
   border-radius: var(--gmc-radius) !important;
   margin-bottom: max(var(--gmc-email-gap), 6px) !important;
   box-shadow: none !important;
+}
+
+html[data-gmc-enabled="true"] div[role="main"] [role="listitem"] :is(.kv, .kQ, .h7, .adn.ads),
+html[data-gmc-enabled="true"] :is(.kv, .kQ, .h7):not([role="listitem"] *) .adn.ads {
+  margin-bottom: 0 !important;
+}
+
+html[data-gmc-enabled="true"] div[role="main"] [role="listitem"] :is(.kv, .kQ, .h7, .adn.ads, .Bk, .nH, .hx, .gs, .gE, .acZ, .adn, .ads),
+html[data-gmc-enabled="true"] :is(.kv, .kQ, .h7, .adn.ads):not([role="listitem"] *) :is(.adn.ads, .Bk, .nH, .hx, .gs, .gE, .acZ) {
+  background-color: transparent !important;
+  color: var(--gmc-text-primary) !important;
+  border: none !important;
+  border-radius: inherit !important;
+  box-shadow: none !important;
+}
+
+/* Thread header & message card header action buttons (Print, New Window, Star, Emoji, Reply, More) */
+html[data-gmc-enabled="true"] div[role="main"] :is(.ha, .ade, .iH, .acZ, .gH, .gK) :is(button, [role="button"], [role="checkbox"], .T-I, .T-KT, a[aria-label], a[data-tooltip], .hB, .hE, .hF, .mK, .mL, .mI, .ajz, .ajy) {
+  background-color: transparent !important;
+  color: var(--gmc-text-primary) !important;
+  border: none !important;
+  border-radius: var(--gmc-radius-sm) !important;
+  outline: none !important;
+  box-shadow: none !important;
+  opacity: 1 !important;
+}
+
+html[data-gmc-enabled="true"] div[role="main"] :is(.ha, .ade, .iH, .acZ, .gH, .gK) :is(button, [role="button"], [role="checkbox"], .T-I, .T-KT, a[aria-label], a[data-tooltip]):is(:hover, :focus, :focus-visible, :active) {
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  border-radius: var(--gmc-radius-sm) !important;
+}
+
+html[data-gmc-enabled="true"] div[role="main"] :is(.ha, .ade, .iH, .acZ, .gH, .gK) :is(button, [role="button"], .T-I, a[aria-label], a[data-tooltip]):not(.T-KT, [data-gmc-thread-before-masked="true"])::before,
+html[data-gmc-enabled="true"] div[role="main"] :is(.ha, .ade, .iH, .acZ, .gH, .gK) :is(button, [role="button"], .T-I, a[aria-label], a[data-tooltip]):not(.T-KT, [data-gmc-thread-after-masked="true"])::after,
+html[data-gmc-enabled="true"] div[role="main"] :is(.ha, .ade, .iH, .acZ, .gH, .gK) :is(button, [role="button"], .T-I, a[aria-label], a[data-tooltip]):not(.T-KT) :is(div, span):not([role="button"], .gmc-thread-glyph, [data-gmc-thread-masked="true"]) {
+  background-color: transparent !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  border-radius: var(--gmc-radius-sm) !important;
+}
+
+html[data-gmc-enabled="true"] div[role="main"] :is(.ha, .ade, .iH, .acZ, .gH, .gK) :is(button, [role="button"], .T-I, a[aria-label], a[data-tooltip]):hover {
+  background-color: var(--gmc-bg-hover) !important;
 }
 
 /* Message card header metadata (From, To, Date) */
@@ -642,11 +1099,32 @@ html[data-gmc-enabled="true"] .amn > .ams:hover {
   background-color: var(--gmc-bg-hover) !important;
 }
 
+html[data-gmc-enabled="true"] :is(.M9, .aoP) :is(.Ap, .Ar, .aO7),
 html[data-gmc-enabled="true"] [role="textbox"],
 html[data-gmc-enabled="true"] .editable.LW-avf {
   background-color: var(--gmc-bg-email) !important;
   color: var(--gmc-text-primary) !important;
+  caret-color: var(--gmc-text-primary) !important;
   font-size: var(--gmc-font-scale) !important;
+}
+
+html[data-gmc-enabled="true"][data-gmc-email-mode="theme"] :is(.M9, .aoP) .editable :is(blockquote, .gmail_quote) {
+  background-color: var(--gmc-bg-surface) !important;
+  color: var(--gmc-text-muted) !important;
+  border-left: 3px solid var(--gmc-accent) !important;
+  border-radius: var(--gmc-radius-sm) !important;
+  padding: 6px 10px !important;
+}
+
+html[data-gmc-enabled="true"][data-gmc-email-mode="theme"] :is(.M9, .aoP) .editable a {
+  color: var(--gmc-accent) !important;
+}
+
+html[data-gmc-enabled="true"] .ajR {
+  background-color: var(--gmc-bg-chip) !important;
+  border: var(--gmc-line-width) solid var(--gmc-line-color) !important;
+  border-radius: var(--gmc-radius-sm) !important;
+  box-shadow: none !important;
 }
 
 /* ==========================================================================
@@ -757,39 +1235,335 @@ html[data-gmc-enabled="true"][data-gmc-email-mode="invert"] .a3s svg {
    8. Compose Window, Dialogs, Menus & Right Companion Rail
    ========================================================================== */
 
-html[data-gmc-enabled="true"] [role="dialog"],
-html[data-gmc-enabled="true"] .nH.Hd,
-html[data-gmc-enabled="true"] .AD {
+/* Outer Compose Dialog & Inline Reply Card (single outer border, zero concentric frames) */
+html[data-gmc-enabled="true"] :is(.nH.Hd, [role="dialog"]:has(.aoP), .AD:not(.nH.Hd .AD):not([role="dialog"] .AD)) {
+  background-color: var(--gmc-bg-surface) !important;
+  color: var(--gmc-text-primary) !important;
+  border: var(--gmc-line-width) solid var(--gmc-line-color) !important;
+  border-radius: var(--gmc-radius-lg) !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42) !important;
+  overflow: hidden !important;
+}
+
+html[data-gmc-enabled="true"] :is(.nH.Hd, [role="dialog"]:has(.aoP)) :is([role="dialog"], .nH.Hd, .AD, .M9, .aoP, .aaZ, .aoI, .aoC) {
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+html[data-gmc-enabled="true"] :is(.ip.iq .M9, .M9:not(.nH.Hd .M9):not([role="dialog"] .M9):not(.AD .M9)) {
+  background-color: var(--gmc-bg-surface) !important;
+  color: var(--gmc-text-primary) !important;
+  border: var(--gmc-line-width) solid var(--gmc-line-color) !important;
+  border-radius: var(--gmc-radius) !important;
+  box-shadow: none !important;
+  overflow: hidden !important;
+}
+
+html[data-gmc-enabled="true"] :is(.nH.Hd, [role="dialog"]:has(.aoP), .AD, .M9, .aoP, .aoI, .aoC, .ip.iq) {
+  background-color: var(--gmc-bg-surface) !important;
+  color: var(--gmc-text-primary) !important;
+}
+
+/* Compose Title Bar (follows header polarity, single divider line under full bar) */
+html[data-gmc-enabled="true"] :is(.nH.Hd, [role="dialog"]:has(.aoP)) :is(.Hy, .aYF:not(.Hy .aYF)) {
+  background-color: var(--gmc-bg-header) !important;
+  color: var(--gmc-header-text) !important;
+  border-bottom: var(--gmc-line-width) solid var(--gmc-line-color) !important;
+}
+
+html[data-gmc-enabled="true"] :is(.nH.Hd, [role="dialog"]:has(.aoP)) .Hy :is(.nH, table, tbody, tr, td, .Hp, .Hm, .aYF, h2, span, div:not([role="button"])),
+html[data-gmc-enabled="true"] :is(.nH.Hd, [role="dialog"]:has(.aoP)) .aYF :is(.nH, table, tbody, tr, td, .Hp, .Hm, h2, span, div:not([role="button"])) {
+  background-color: transparent !important;
+  color: var(--gmc-header-text) !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+html[data-gmc-enabled="true"] :is(.nH.Hd, [role="dialog"]:has(.aoP), .AD:has(.aoP)) :is(.Hm, .aYF) :is(.Hl, .Hq, .Ha, button, [role="button"]) {
+  background-color: transparent !important;
+  color: var(--gmc-header-text) !important;
+  border: none !important;
+  border-radius: var(--gmc-radius-sm) !important;
+  box-shadow: none !important;
+  opacity: 1 !important;
+}
+
+html[data-gmc-enabled="true"] :is(.nH.Hd, [role="dialog"]:has(.aoP), .AD:has(.aoP)) :is(.Hm, .Hy, .aYF) :is(.Hl, .Hq, .Ha, button, [role="button"]):not([data-gmc-compose-hdr-before-masked="true"])::before,
+html[data-gmc-enabled="true"] :is(.nH.Hd, [role="dialog"]:has(.aoP), .AD:has(.aoP)) :is(.Hm, .Hy, .aYF) :is(.Hl, .Hq, .Ha, button, [role="button"]):not([data-gmc-compose-hdr-after-masked="true"])::after,
+html[data-gmc-enabled="true"] :is(.nH.Hd, [role="dialog"]:has(.aoP), .AD:has(.aoP)) :is(.Hm, .Hy, .aYF) :is(.Hl, .Hq, .Ha, button, [role="button"]):not([data-gmc-compose-hdr-before-masked="true"]):is(:hover, :focus, :focus-visible, :active)::before,
+html[data-gmc-enabled="true"] :is(.nH.Hd, [role="dialog"]:has(.aoP), .AD:has(.aoP)) :is(.Hm, .Hy, .aYF) :is(.Hl, .Hq, .Ha, button, [role="button"]):not([data-gmc-compose-hdr-after-masked="true"]):is(:hover, :focus, :focus-visible, :active)::after,
+html[data-gmc-enabled="true"] :is(.nH.Hd, [role="dialog"]:has(.aoP), .AD:has(.aoP)) :is(.Hm, .Hy, .aYF) :is(.Hl, .Hq, .Ha, button, [role="button"]) :is(div, span):not([role="button"], .gmc-compose-hdr-glyph, [data-gmc-compose-hdr-masked="true"], [data-gmc-masked="true"]) {
+  background-color: transparent !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+html[data-gmc-enabled="true"][data-gmc-header-scheme="dark"] :is(.nH.Hd, [role="dialog"]:has(.aoP), .AD:has(.aoP)) :is(.Hm, .aYF) :is(.Hl, .Hq, .Ha):not([data-gmc-compose-hdr-glyph="true"]):not(:has(*)):hover {
+  background-color: transparent !important;
+}
+
+html[data-gmc-enabled="true"] :is(.nH.Hd, [role="dialog"]:has(.aoP), .AD:has(.aoP)) :is(.Hm, .aYF) :is(.Hl, .Hq, .Ha, button, [role="button"]):hover {
+  background-color: var(--gmc-bg-hover) !important;
+}
+
+/* Compose structural containers, recipient rows & Subject row (no white margins or floating capsules) */
+html[data-gmc-enabled="true"] :is(.M9, .aoP) :is(
+  form,
+  table,
+  tbody,
+  tr,
+  td,
+  section,
+  header,
+  footer,
+  .aoI,
+  .aoC,
+  .aaZ,
+  .aDi,
+  .GQ,
+  .HM,
+  .aoD,
+  .az6,
+  .az4,
+  .az2,
+  .az3,
+  .gO,
+  .aA2,
+  .aH8,
+  .aA5,
+  .aA6,
+  .wO,
+  .eV,
+  .fX,
+  .aXjCH,
+  .GS,
+  .vO,
+  .aH9,
+  .afp,
+  .agP,
+  .aIt,
+  .oL,
+  .aDm,
+  .gU,
+  .oc,
+  .nr
+) {
+  background-color: transparent !important;
+  color: var(--gmc-text-primary) !important;
+  box-shadow: none !important;
+}
+
+html[data-gmc-enabled="true"] :is(.M9, .aoP) :where(div:not(
+  [role="button"],
+  [role="option"],
+  [role="menuitem"],
+  [role="checkbox"],
+  [role="radio"],
+  [role="progressbar"],
+  .T-I,
+  .J-Z,
+  .aX,
+  .Hy,
+  .Hm,
+  .aYF,
+  .Ap,
+  .Ar,
+  .aO7,
+  .btC,
+  .aDh,
+  .aDj,
+  .n1tfz,
+  .editable,
+  .editable *,
+  [role="textbox"],
+  [role="textbox"] *,
+  [data-hovercard-id],
+  .vR,
+  .vN,
+  .afV,
+  .dL,
+  .vI,
+  .ajR,
+  .gmc-compose-glyph,
+  .gmc-compose-hdr-glyph,
+  [data-gmc-compose-masked="true"],
+  [data-gmc-compose-hdr-masked="true"],
+  [style*="background-color"]
+)) {
+  background-color: transparent !important;
+}
+
+html[data-gmc-enabled="true"] :is(.M9, .aoP) [role="listbox"]:not([data-gmc-popover="true"]):not(.ah):not(.J-M),
+html[data-gmc-enabled="true"] :is(.M9, .aoP) :is([role="combobox"], .aoD, .fX, .aXjCH, .vO, .aH9, .afp, .agP, .wO, .eV, .az6, .az4, .aA5, .aA6, table.iN, table.iN td, table.GS, table.GS td) {
+  background-color: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+html[data-gmc-enabled="true"] :is(.M9, .aoP) .aoD:not(:has(.aoD)) {
+  border-bottom: var(--gmc-line-width) solid var(--gmc-line-color) !important;
+}
+
+html[data-gmc-enabled="true"] :is(.M9, .aoP) :is(input, textarea, [role="combobox"], .aoT, .vO) {
+  background-color: transparent !important;
+  color: var(--gmc-text-primary) !important;
+  caret-color: var(--gmc-accent) !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+html[data-gmc-enabled="true"] :is(.M9, .aoP) :is(input, textarea)::placeholder {
+  color: var(--gmc-text-muted) !important;
+  opacity: 1 !important;
+}
+
+html[data-gmc-enabled="true"] :is(.M9, .aoP) :is(.gO, .az2, .aA2, .aH8, .oL, .aDm, .aoD label, .aoD > div > span, .eV > span, .az3) {
+  color: var(--gmc-text-muted) !important;
+}
+
+html[data-gmc-enabled="true"] :is(.M9, .aoP) :is(.aB, .aB.gQ, [data-tooltip*="Cc" i], [data-tooltip*="Bcc" i], [aria-label*="Cc" i], [aria-label*="Bcc" i]) {
+  background-color: transparent !important;
+  color: var(--gmc-text-muted) !important;
+  border: none !important;
+  border-radius: var(--gmc-radius-sm) !important;
+  padding: 2px 6px !important;
+}
+
+html[data-gmc-enabled="true"] :is(.M9, .aoP) :is(.aB, .aB.gQ, [data-tooltip*="Cc" i], [data-tooltip*="Bcc" i], [aria-label*="Cc" i], [aria-label*="Bcc" i]):hover {
+  background-color: var(--gmc-bg-hover) !important;
+  color: var(--gmc-text-primary) !important;
+}
+
+/* Recipient Pills & Attachment Chips */
+html[data-gmc-enabled="true"] :is(.M9, .aoP) :is(.vR, .vN, .afV, [data-hovercard-id], [role="listbox"]:not([data-gmc-popover="true"]):not(.ah) [role="option"], .dL, .vI, .aQH) {
+  background-color: var(--gmc-bg-chip) !important;
+  color: var(--gmc-text-primary) !important;
+  border: var(--gmc-line-width) solid var(--gmc-line-color) !important;
+  border-radius: var(--gmc-radius-sm) !important;
+  box-shadow: none !important;
+}
+
+html[data-gmc-enabled="true"] :is(.M9, .aoP) :is(.vR, .vN, .afV, [data-hovercard-id], [role="listbox"]:not([data-gmc-popover="true"]):not(.ah) [role="option"], .dL, .vI) :is(span, div:not([role="button"]), a, .vT) {
+  background-color: transparent !important;
+  color: var(--gmc-text-primary) !important;
+}
+
+html[data-gmc-enabled="true"] :is(.M9, .aoP) :is(.vR, .vN, .afV, [data-hovercard-id], [role="option"]) :is(.vM, button, [role="button"]) {
+  background-color: transparent !important;
+  color: var(--gmc-text-muted) !important;
+  border: none !important;
+  border-radius: var(--gmc-radius-sm) !important;
+}
+
+html[data-gmc-enabled="true"] :is(.M9, .aoP) :is(.vR, .vN, .afV, [data-hovercard-id], [role="option"]) :is(.vM, button, [role="button"]):hover {
+  background-color: var(--gmc-bg-hover) !important;
+  color: var(--gmc-text-primary) !important;
+}
+
+/* Compose Bottom Send Bar & Rich-Text Formatting Toolbar */
+html[data-gmc-enabled="true"] :is(.M9, .aoP) :is(.aDh, .btC, .aDj, .n1tfz) {
+  background-color: var(--gmc-bg-surface) !important;
+  color: var(--gmc-text-primary) !important;
+}
+
+html[data-gmc-enabled="true"] :is(.M9, .aoP) .aDh {
+  border-top: var(--gmc-line-width) solid var(--gmc-line-color) !important;
+}
+
+html[data-gmc-enabled="true"] :is(.M9, .aoP) :is(.btC, .aDj, .n1tfz, td.gU, td.oc) {
+  border: none !important;
+}
+
+html[data-gmc-enabled="true"] :is(.M9, .aoP) :is(.aX:not(:has(.J-Z)), .J-Z) {
+  background-color: var(--gmc-bg-chip) !important;
+  color: var(--gmc-text-primary) !important;
+  border: var(--gmc-line-width) solid var(--gmc-line-color) !important;
+  border-radius: var(--gmc-radius-sm) !important;
+  box-shadow: none !important;
+}
+
+html[data-gmc-enabled="true"] :is(.M9, .aoP) .aX:has(.J-Z) {
+  background-color: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+html[data-gmc-enabled="true"] :is(.M9, .aoP) .J-Z-axR {
+  border-left-color: var(--gmc-line-color) !important;
+  background-color: var(--gmc-line-color) !important;
+}
+
+html[data-gmc-enabled="true"] :is(.M9, .aoP) :is(.T-I-atl, .dC > .T-I, .dC > [role="button"], .dC > button) {
+  background-color: var(--gmc-accent) !important;
+  background-image: none !important;
+  color: var(--gmc-accent-text) !important;
+  border: var(--gmc-line-width) solid var(--gmc-accent) !important;
+  border-radius: var(--gmc-radius-sm) !important;
+  box-shadow: none !important;
+}
+
+html[data-gmc-enabled="true"] :is(.M9, .aoP) .dC > :first-child:not(:last-child) {
+  border-top-right-radius: 0 !important;
+  border-bottom-right-radius: 0 !important;
+}
+
+html[data-gmc-enabled="true"] :is(.M9, .aoP) .dC > :last-child:not(:first-child) {
+  border-top-left-radius: 0 !important;
+  border-bottom-left-radius: 0 !important;
+  border-left: 1px solid var(--gmc-bg-surface) !important;
+}
+
+html[data-gmc-enabled="true"] :is(.M9, .aoP) :is(.T-I-atl, .dC > .T-I, .dC > [role="button"], .dC > button):hover {
+  filter: brightness(1.08);
+}
+
+html[data-gmc-enabled="true"] :is(.M9, .aoP) :is(.btC, .aDh, .aX, .J-Z) :is(.T-I:not(.T-I-atl), [role="button"]:not(.T-I-atl), button:not(.T-I-atl), .wG, .J-Z-I, .J-Z-M-I, .oh):not(.dC > *) {
+  background-color: transparent !important;
+  color: var(--gmc-text-primary) !important;
+  border: none !important;
+  border-radius: var(--gmc-radius-sm) !important;
+  box-shadow: none !important;
+  outline: none !important;
+  opacity: 1 !important;
+}
+
+html[data-gmc-enabled="true"] :is(.M9, .aoP) :is(.btC, .aDh, .aX, .J-Z) :is(.T-I:not(.T-I-atl), [role="button"]:not(.T-I-atl), button:not(.T-I-atl), .wG, .J-Z-I, .J-Z-M-I, .oh)::before,
+html[data-gmc-enabled="true"] :is(.M9, .aoP) :is(.btC, .aDh, .aX, .J-Z) :is(.T-I:not(.T-I-atl), [role="button"]:not(.T-I-atl), button:not(.T-I-atl), .wG, .J-Z-I, .J-Z-M-I, .oh)::after,
+html[data-gmc-enabled="true"] :is(.M9, .aoP) :is(.btC, .aDh) :is(.wG, .oh, .T-I:not(.T-I-atl)) div:not([data-gmc-compose-masked="true"]):not(.gmc-compose-glyph):not([style*="background-color"]) {
+  background-color: transparent !important;
+  box-shadow: none !important;
+  border: none !important;
+}
+
+html[data-gmc-enabled="true"] :is(.M9, .aoP) :is(.btC, .aDh, .aX, .J-Z) :is(.T-I:not(.T-I-atl), [role="button"]:not(.T-I-atl), button:not(.T-I-atl), .wG, .J-Z-I, .J-Z-M-I, .oh):not(.dC > *):hover {
+  background-color: var(--gmc-bg-hover) !important;
+}
+
+html[data-gmc-enabled="true"][data-gmc-scheme="dark"] :is(.M9, .aoP) :is(.btC, .aDh) :is(.oh:not(.T-I-atl), [aria-label*="Discard" i]:not(.T-I-atl), [data-tooltip*="Discard" i]:not(.T-I-atl)):not(.dC > *):hover {
+  background-color: rgba(239, 68, 68, 0.32) !important;
+}
+
+html[data-gmc-enabled="true"][data-gmc-scheme="light"] :is(.M9, .aoP) :is(.btC, .aDh) :is(.oh:not(.T-I-atl), [aria-label*="Discard" i]:not(.T-I-atl), [data-tooltip*="Discard" i]:not(.T-I-atl)):not(.dC > *):hover {
+  background-color: rgba(220, 38, 38, 0.18) !important;
+}
+
+html[data-gmc-enabled="true"] :is(.M9, .aoP) :is(.btC, .aDh, .aX, .J-Z) :is(.T-I:not(.T-I-atl), [role="button"]:not(.T-I-atl), .wG, .J-Z-I, .J-Z-M-I):is([aria-pressed="true"], [aria-expanded="true"], .J-Z-I-KO, .J-Z-M-I-KO, .T-I-Kq, .T-I-JW):not(.dC > *) {
+  background-color: var(--gmc-bg-pill) !important;
+}
+
+/* Standalone non-compose dialogs (Link editor, Confidential mode, Settings modals) */
+html[data-gmc-enabled="true"] [role="dialog"]:not(.nH.Hd):not(:has(.aoP)),
+html[data-gmc-enabled="true"] .Kj-JD {
   background-color: var(--gmc-bg-surface) !important;
   color: var(--gmc-text-primary) !important;
   border: var(--gmc-line-width) solid var(--gmc-line-color) !important;
   border-radius: var(--gmc-radius-lg) !important;
   overflow: hidden;
-}
-
-html[data-gmc-enabled="true"] .nH.Hd .Hp,
-html[data-gmc-enabled="true"] .aYF,
-html[data-gmc-enabled="true"] .Hy .nH {
-  background-color: var(--gmc-bg-header) !important;
-  color: var(--gmc-text-primary) !important;
-  border-bottom: var(--gmc-line-width) solid var(--gmc-line-color) !important;
-}
-
-html[data-gmc-enabled="true"] .aoP .aoT,
-html[data-gmc-enabled="true"] .aoP input,
-html[data-gmc-enabled="true"] .aoP textarea,
-html[data-gmc-enabled="true"] .vO,
-html[data-gmc-enabled="true"] .aoD.hl,
-html[data-gmc-enabled="true"] .fX.aXjCH {
-  background-color: var(--gmc-bg-email) !important;
-  color: var(--gmc-text-primary) !important;
-  border-color: var(--gmc-line-color) !important;
-}
-
-html[data-gmc-enabled="true"] .T-I.J-J5-Ji.aoO.v7.T-I-atl.L3 {
-  background-color: var(--gmc-accent) !important;
-  color: var(--gmc-accent-text) !important;
-  border-radius: var(--gmc-radius-sm) !important;
 }
 
 /* Search filter chips (From, Any time, Has attachment, To, Advanced search) */
@@ -836,15 +1610,17 @@ html[data-gmc-enabled="true"] [data-gmc-search-link="true"] {
   color: var(--gmc-accent) !important;
 }
 
-/* Menus, Dropdowns & Search Filter Popovers */
+/* Menus, Dropdowns & Search Filter Popovers (excluding inline Compose recipient listboxes) */
 html[data-gmc-enabled="true"] [data-gmc-popover="true"],
 html[data-gmc-enabled="true"] [role="menu"],
-html[data-gmc-enabled="true"] [role="listbox"],
+html[data-gmc-enabled="true"] [role="listbox"]:not(.M9 [role="listbox"]):not(.aoP [role="listbox"]),
+html[data-gmc-enabled="true"] :is(.M9, .aoP) [role="listbox"].ah,
 html[data-gmc-enabled="true"] .J-M,
 html[data-gmc-enabled="true"] .J-M-Jz,
 html[data-gmc-enabled="true"] .ZF-zT,
 html[data-gmc-enabled="true"] .b2P,
 html[data-gmc-enabled="true"] .a5q,
+html[data-gmc-enabled="true"] .ita-kd-dropdown-menu,
 html[data-gmc-enabled="true"] .VfPpkd-xl07Ob-XxIAqe,
 html[data-gmc-enabled="true"] .VfPpkd-P5QLlc {
   background-color: var(--gmc-bg-surface) !important;
@@ -854,22 +1630,22 @@ html[data-gmc-enabled="true"] .VfPpkd-P5QLlc {
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42) !important;
 }
 
-html[data-gmc-enabled="true"] :is([data-gmc-popover="true"], [role="menu"], [role="listbox"], .ZF-zT, .b2P, [role="dialog"]:not(.nH.Hd):not(:has(.aoP))) div:not([role="button"]):not([role="option"]):not([role="menuitem"]):not([role="menuitemcheckbox"]):not([role="menuitemradio"]):not([role="checkbox"]):not([role="radio"]):not(.T-I):not(.editable):not(.a3s),
-html[data-gmc-enabled="true"] :is([data-gmc-popover="true"], [role="menu"], [role="listbox"], .ZF-zT, .b2P, [role="dialog"]:not(.nH.Hd):not(:has(.aoP))) :is(ul, li, table, tbody, tr, td, form, section, header, footer) {
+html[data-gmc-enabled="true"] :is([data-gmc-popover="true"], [role="menu"], [role="listbox"]:not(.M9 [role="listbox"]):not(.aoP [role="listbox"]), .ZF-zT, .b2P, .ita-kd-dropdown-menu, .Kj-JD, [role="dialog"]:not(.nH.Hd):not(:has(.aoP))) div:not([role="button"]):not([role="option"]):not([role="menuitem"]):not([role="menuitemcheckbox"]):not([role="menuitemradio"]):not([role="checkbox"]):not([role="radio"]):not(.T-I):not(.editable):not(.a3s),
+html[data-gmc-enabled="true"] :is([data-gmc-popover="true"], [role="menu"], [role="listbox"]:not(.M9 [role="listbox"]):not(.aoP [role="listbox"]), .ZF-zT, .b2P, .ita-kd-dropdown-menu, .Kj-JD, [role="dialog"]:not(.nH.Hd):not(:has(.aoP))) :is(ul, li, table, tbody, tr, td, form, section, header, footer) {
   background-color: transparent !important;
   color: var(--gmc-text-primary) !important;
   border-color: var(--gmc-line-color) !important;
 }
 
-html[data-gmc-enabled="true"] :is([data-gmc-popover="true"], [role="menu"], [role="listbox"], .ZF-zT, .b2P, [role="dialog"]:not(.nH.Hd):not(:has(.aoP))) :is(span, label, p, h1, h2, h3, h4) {
+html[data-gmc-enabled="true"] :is([data-gmc-popover="true"], [role="menu"], [role="listbox"]:not(.M9 [role="listbox"]):not(.aoP [role="listbox"]), .ZF-zT, .b2P, .ita-kd-dropdown-menu, .Kj-JD, [role="dialog"]:not(.nH.Hd):not(:has(.aoP))) :is(span, label, p, h1, h2, h3, h4) {
   color: var(--gmc-text-primary) !important;
 }
 
-html[data-gmc-enabled="true"] :is([data-gmc-popover="true"], [role="menu"], [role="listbox"], .ZF-zT, .b2P, [role="dialog"]:not(.nH.Hd):not(:has(.aoP))) a {
+html[data-gmc-enabled="true"] :is([data-gmc-popover="true"], [role="menu"], [role="listbox"]:not(.M9 [role="listbox"]):not(.aoP [role="listbox"]), .ZF-zT, .b2P, .ita-kd-dropdown-menu, .Kj-JD, [role="dialog"]:not(.nH.Hd):not(:has(.aoP))) a {
   color: var(--gmc-accent) !important;
 }
 
-html[data-gmc-enabled="true"] :is([data-gmc-popover="true"], [role="menu"], [role="listbox"], .ZF-zT, .b2P, [role="dialog"]:not(.nH.Hd):not(:has(.aoP))) :is(input, textarea, select) {
+html[data-gmc-enabled="true"] :is([data-gmc-popover="true"], [role="menu"], [role="listbox"]:not(.M9 [role="listbox"]):not(.aoP [role="listbox"]), .ZF-zT, .b2P, .ita-kd-dropdown-menu, .Kj-JD, [role="dialog"]:not(.nH.Hd):not(:has(.aoP))) :is(input, textarea, select) {
   background-color: var(--gmc-bg-input) !important;
   color: var(--gmc-text-primary) !important;
   border: var(--gmc-line-width) solid var(--gmc-line-color) !important;
@@ -879,8 +1655,10 @@ html[data-gmc-enabled="true"] :is([data-gmc-popover="true"], [role="menu"], [rol
 html[data-gmc-enabled="true"] [role="menuitem"],
 html[data-gmc-enabled="true"] [role="menuitemcheckbox"],
 html[data-gmc-enabled="true"] [role="menuitemradio"],
-html[data-gmc-enabled="true"] [role="option"],
-html[data-gmc-enabled="true"] .J-N {
+html[data-gmc-enabled="true"] [role="option"]:not(.M9 [role="option"]):not(.aoP [role="option"]),
+html[data-gmc-enabled="true"] :is([data-gmc-popover="true"], .ah) [role="option"],
+html[data-gmc-enabled="true"] .J-N,
+html[data-gmc-enabled="true"] .ita-kd-menuitem {
   background-color: transparent !important;
   color: var(--gmc-text-primary) !important;
   border-radius: var(--gmc-radius-sm) !important;
@@ -889,35 +1667,44 @@ html[data-gmc-enabled="true"] .J-N {
 html[data-gmc-enabled="true"] [role="menuitem"]:hover,
 html[data-gmc-enabled="true"] [role="menuitemcheckbox"]:hover,
 html[data-gmc-enabled="true"] [role="menuitemradio"]:hover,
-html[data-gmc-enabled="true"] [role="option"]:hover,
-html[data-gmc-enabled="true"] .J-N-JT {
+html[data-gmc-enabled="true"] [role="option"]:not(.M9 [role="option"]):not(.aoP [role="option"]):hover,
+html[data-gmc-enabled="true"] :is([data-gmc-popover="true"], .ah) [role="option"]:hover,
+html[data-gmc-enabled="true"] .J-N-JT,
+html[data-gmc-enabled="true"] .ita-kd-menuitem:hover,
+html[data-gmc-enabled="true"] .ita-kd-menuitem-hover {
   background-color: var(--gmc-bg-hover) !important;
 }
 
-html[data-gmc-enabled="true"] [role="option"][aria-selected="true"],
+html[data-gmc-enabled="true"] [role="option"]:not(.M9 [role="option"]):not(.aoP [role="option"])[aria-selected="true"],
 html[data-gmc-enabled="true"] [role="menuitemcheckbox"][aria-checked="true"],
-html[data-gmc-enabled="true"] [role="menuitemradio"][aria-checked="true"] {
+html[data-gmc-enabled="true"] [role="menuitemradio"][aria-checked="true"],
+html[data-gmc-enabled="true"] .ita-kd-menuitem-selected {
   background-color: var(--gmc-bg-pill) !important;
 }
 
-html[data-gmc-enabled="true"] :is([data-gmc-popover="true"], .ZF-zT, .b2P, [role="dialog"]:not(.nH.Hd):not(:has(.aoP))) :is(button, [role="button"], .T-I) {
+html[data-gmc-enabled="true"] .ita-kd-separator {
+  border-top: var(--gmc-line-width) solid var(--gmc-line-color) !important;
+  background-color: transparent !important;
+}
+
+html[data-gmc-enabled="true"] :is([data-gmc-popover="true"], .ZF-zT, .b2P, .Kj-JD, [role="dialog"]:not(.nH.Hd):not(:has(.aoP))) :is(button, [role="button"], .T-I) {
   background-color: var(--gmc-bg-chip) !important;
   color: var(--gmc-text-primary) !important;
   border: var(--gmc-line-width) solid var(--gmc-line-color) !important;
   border-radius: var(--gmc-radius-sm) !important;
 }
 
-html[data-gmc-enabled="true"] :is([data-gmc-popover="true"], .ZF-zT, .b2P, [role="dialog"]:not(.nH.Hd):not(:has(.aoP))) :is(button, [role="button"], .T-I):hover {
+html[data-gmc-enabled="true"] :is([data-gmc-popover="true"], .ZF-zT, .b2P, .Kj-JD, [role="dialog"]:not(.nH.Hd):not(:has(.aoP))) :is(button, [role="button"], .T-I):hover {
   background-color: var(--gmc-bg-hover) !important;
 }
 
-html[data-gmc-enabled="true"] :is([data-gmc-popover="true"], .ZF-zT, .b2P, [role="dialog"]:not(.nH.Hd):not(:has(.aoP))) :is(button[type="submit"], .T-I-atl) {
+html[data-gmc-enabled="true"] :is([data-gmc-popover="true"], .ZF-zT, .b2P, .Kj-JD, [role="dialog"]:not(.nH.Hd):not(:has(.aoP))) :is(button[type="submit"], button[name="ok"], .J-at1-auR, .T-I-atl) {
   background-color: var(--gmc-accent) !important;
   color: var(--gmc-accent-text) !important;
   border-color: var(--gmc-accent) !important;
 }
 
-html[data-gmc-enabled="true"][data-gmc-scheme="dark"] :is([data-gmc-popover="true"], [role="menu"], [role="listbox"], [role="dialog"]:not(.nH.Hd):not(:has(.aoP)), .ZF-zT, .b2P) svg {
+html[data-gmc-enabled="true"][data-gmc-scheme="dark"] :is([data-gmc-popover="true"], [role="menu"], [role="listbox"]:not(.M9 [role="listbox"]):not(.aoP [role="listbox"]), .Kj-JD, [role="dialog"]:not(.nH.Hd):not(:has(.aoP)), .ZF-zT, .b2P) svg {
   color: var(--gmc-text-primary) !important;
   fill: currentColor !important;
 }
@@ -928,6 +1715,93 @@ html[data-gmc-enabled="true"] .brC-aT5-aOt-Jw,
 html[data-gmc-enabled="true"] .bAw {
   background-color: var(--gmc-bg-sidebar) !important;
   border-left: none !important;
+}
+
+html[data-gmc-enabled="true"] [data-gmc-side-panel-wrap="true"],
+html[data-gmc-enabled="true"] .brC-dA-I-Jw {
+  background-color: transparent !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+/* Strip native light-grey/white pill circles and blue focus rings inside the Hide/Show side panel toggle */
+html[data-gmc-enabled="true"] :is(
+  [data-gmc-side-panel-toggle="true"],
+  [role="button"][aria-label*="side panel" i],
+  [role="button"][data-tooltip*="side panel" i],
+  button[aria-label*="side panel" i],
+  button[data-tooltip*="side panel" i],
+  .brC-dA-I,
+  .aT5-aOt-I
+) :is(div, span):not([role="button"]):not([data-gmc-companion-masked="true"]):not([data-gmc-masked="true"]),
+html[data-gmc-enabled="true"] :is(
+  [data-gmc-side-panel-toggle="true"],
+  [role="button"][aria-label*="side panel" i],
+  [role="button"][data-tooltip*="side panel" i],
+  button[aria-label*="side panel" i],
+  button[data-tooltip*="side panel" i],
+  .brC-dA-I,
+  .aT5-aOt-I
+):is(:hover, :focus, :focus-visible, :active) :is(div, span):not([role="button"]):not([data-gmc-companion-masked="true"]):not([data-gmc-masked="true"]),
+html[data-gmc-enabled="true"] :is(
+  [data-gmc-side-panel-toggle="true"],
+  [role="button"][aria-label*="side panel" i],
+  [role="button"][data-tooltip*="side panel" i],
+  button[aria-label*="side panel" i],
+  button[data-tooltip*="side panel" i],
+  .brC-dA-I,
+  .aT5-aOt-I
+)::before,
+html[data-gmc-enabled="true"] :is(
+  [data-gmc-side-panel-toggle="true"],
+  [role="button"][aria-label*="side panel" i],
+  [role="button"][data-tooltip*="side panel" i],
+  button[aria-label*="side panel" i],
+  button[data-tooltip*="side panel" i],
+  .brC-dA-I,
+  .aT5-aOt-I
+)::after,
+html[data-gmc-enabled="true"] :is(
+  [data-gmc-side-panel-toggle="true"],
+  [role="button"][aria-label*="side panel" i],
+  [role="button"][data-tooltip*="side panel" i],
+  button[aria-label*="side panel" i],
+  button[data-tooltip*="side panel" i],
+  .brC-dA-I,
+  .aT5-aOt-I
+):is(:hover, :focus, :focus-visible, :active)::before,
+html[data-gmc-enabled="true"] :is(
+  [data-gmc-side-panel-toggle="true"],
+  [role="button"][aria-label*="side panel" i],
+  [role="button"][data-tooltip*="side panel" i],
+  button[aria-label*="side panel" i],
+  button[data-tooltip*="side panel" i],
+  .brC-dA-I,
+  .aT5-aOt-I
+):is(:hover, :focus, :focus-visible, :active)::after,
+html[data-gmc-enabled="true"] :is(
+  [data-gmc-side-panel-toggle="true"],
+  [role="button"][aria-label*="side panel" i],
+  [role="button"][data-tooltip*="side panel" i],
+  button[aria-label*="side panel" i],
+  button[data-tooltip*="side panel" i],
+  .brC-dA-I,
+  .aT5-aOt-I
+) :is(div, span)::before,
+html[data-gmc-enabled="true"] :is(
+  [data-gmc-side-panel-toggle="true"],
+  [role="button"][aria-label*="side panel" i],
+  [role="button"][data-tooltip*="side panel" i],
+  button[aria-label*="side panel" i],
+  button[data-tooltip*="side panel" i],
+  .brC-dA-I,
+  .aT5-aOt-I
+) :is(div, span)::after {
+  background-color: transparent !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
 }
 
 html[data-gmc-enabled="true"] .brC-aT5-aOt-Jw [role="button"],
@@ -942,11 +1816,62 @@ html[data-gmc-enabled="true"] .bAw [role="button"]:hover {
   background-color: var(--gmc-bg-hover) !important;
 }
 
+html[data-gmc-enabled="true"] :is(
+  [data-gmc-side-panel-toggle="true"],
+  [role="button"][aria-label*="side panel" i],
+  [role="button"][data-tooltip*="side panel" i],
+  button[aria-label*="side panel" i],
+  button[data-tooltip*="side panel" i],
+  .brC-dA-I[role="button"],
+  .aT5-aOt-I[role="button"]
+) {
+  background-color: var(--gmc-bg-chip) !important;
+  color: var(--gmc-sidebar-text) !important;
+  border: var(--gmc-line-width) solid var(--gmc-line-color) !important;
+  border-radius: var(--gmc-radius-sm) !important;
+  outline: none !important;
+  box-shadow: none !important;
+  opacity: 1 !important;
+}
+
+html[data-gmc-enabled="true"] [data-gmc-side-panel-toggle="true"][data-gmc-companion-glyph="true"] {
+  background-image: none !important;
+  mask-image: none !important;
+  -webkit-mask-image: none !important;
+}
+
+html[data-gmc-enabled="true"] :is(
+  [data-gmc-side-panel-toggle="true"],
+  [role="button"][aria-label*="side panel" i],
+  [role="button"][data-tooltip*="side panel" i],
+  button[aria-label*="side panel" i],
+  button[data-tooltip*="side panel" i],
+  .brC-dA-I[role="button"],
+  .aT5-aOt-I[role="button"]
+):is(:focus, :focus-visible, :active) {
+  border-color: var(--gmc-line-color) !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+html[data-gmc-enabled="true"] :is(
+  [data-gmc-side-panel-toggle="true"],
+  [role="button"][aria-label*="side panel" i],
+  [role="button"][data-tooltip*="side panel" i],
+  button[aria-label*="side panel" i],
+  button[data-tooltip*="side panel" i],
+  .brC-dA-I[role="button"],
+  .aT5-aOt-I[role="button"]
+):is(:hover, :focus-visible) {
+  background-color: var(--gmc-bg-hover) !important;
+  border-color: var(--gmc-line-color) !important;
+}
+
 /* ==========================================================================
    9. Icon Contrast Normalization in Dark Schemes
    ========================================================================== */
 
-/* Main toolbar, list checkboxes, unstarred icons, and importance arrows.
+/* Main toolbar, list checkboxes, stars, and importance arrows (strip circular focus/hover rings).
  * Never filter .asa (parent of .T-I-J3) or .T-Jo (parent of .T-Jo-auh) to avoid double inversion.
  */
 html[data-gmc-enabled="true"] .T-Jo,
@@ -958,10 +1883,26 @@ html[data-gmc-enabled="true"] .oZ-jc::after,
 html[data-gmc-enabled="true"] .T-Jo-auh,
 html[data-gmc-enabled="true"] .T-Jo-auh::before,
 html[data-gmc-enabled="true"] .T-Jo-auh::after,
-html[data-gmc-enabled="true"] tr.zA td.oZ-x3 > * {
+html[data-gmc-enabled="true"] tr.zA td.oZ-x3 > *,
+html[data-gmc-enabled="true"] .T-KT,
+html[data-gmc-enabled="true"] .T-KT::before,
+html[data-gmc-enabled="true"] .T-KT::after,
+html[data-gmc-enabled="true"] .T-KT :is(div, span),
+html[data-gmc-enabled="true"] tr.zA td.apU,
+html[data-gmc-enabled="true"] tr.zA td.apU > *,
+html[data-gmc-enabled="true"] tr.zA .pG,
+html[data-gmc-enabled="true"] tr.zA .pG::before,
+html[data-gmc-enabled="true"] tr.zA .pG::after,
+html[data-gmc-enabled="true"] tr.zA .pG :is(div, span),
+html[data-gmc-enabled="true"] tr.zA td.WA,
+html[data-gmc-enabled="true"] tr.zA td.WA > *,
+html[data-gmc-enabled="true"] :is(.T-Jo, .oZ-jc, .T-KT, .pG, .G-atb .T-I, .aeH .T-I, [gh="mtb"] .T-I, .bqY .bqX):is(:hover, :focus, :focus-visible, :active),
+html[data-gmc-enabled="true"] :is(.T-Jo, .oZ-jc, .T-KT, .pG, .G-atb .T-I, .aeH .T-I, [gh="mtb"] .T-I, .bqY .bqX):is(:hover, :focus, :focus-visible, :active)::before,
+html[data-gmc-enabled="true"] :is(.T-Jo, .oZ-jc, .T-KT, .pG, .G-atb .T-I, .aeH .T-I, [gh="mtb"] .T-I, .bqY .bqX):is(:hover, :focus, :focus-visible, :active)::after {
   outline: none !important;
   box-shadow: none !important;
   border: none !important;
+  border-radius: var(--gmc-radius-sm) !important;
 }
 
 html[data-gmc-enabled="true"] [data-gmc-hide-check-ring="both"]::before,
@@ -980,7 +1921,7 @@ html[data-gmc-enabled="true"][data-gmc-scheme="dark"] [data-gmc-imp-container="t
   opacity: 0.95 !important;
 }
 
-html[data-gmc-enabled="true"][data-gmc-scheme="dark"] .T-I-J3,
+html[data-gmc-enabled="true"][data-gmc-scheme="dark"] .T-I-J3:not([data-gmc-compose-hdr-synced]):not([data-gmc-compose-synced]):not([data-gmc-compose-glyph="true"]):not([data-gmc-compose-hdr-glyph="true"]),
 html[data-gmc-enabled="true"][data-gmc-scheme="dark"] [data-gmc-check-icon="self"],
 html[data-gmc-enabled="true"][data-gmc-scheme="dark"] [data-gmc-check-icon="before"]::before,
 html[data-gmc-enabled="true"][data-gmc-scheme="dark"] [data-gmc-check-icon="after"]::after,
@@ -1008,6 +1949,11 @@ html[data-gmc-enabled="true"][data-gmc-scheme="dark"] img[data-gmc-search-arrow=
 html[data-gmc-enabled="true"][data-gmc-scheme="dark"] [data-gmc-search-arrow="img"] img,
 html[data-gmc-enabled="true"][data-gmc-scheme="dark"] .T-KT:not(.T-KT-Jp)::before,
 html[data-gmc-enabled="true"][data-gmc-scheme="dark"] .G-asx,
+html[data-gmc-enabled="true"][data-gmc-scheme="dark"] .ita-kd-img,
+html[data-gmc-enabled="true"][data-gmc-scheme="dark"] .ita-kd-icon:empty,
+html[data-gmc-enabled="true"][data-gmc-scheme="dark"] .ita-kd-icon-span:empty,
+html[data-gmc-enabled="true"][data-gmc-scheme="dark"] .ita-kd-arrow:not(:has(.ita-kd-img)),
+html[data-gmc-enabled="true"][data-gmc-scheme="dark"] .ita-kd-checkbox:not(:has(.ita-kd-img)),
 html[data-gmc-enabled="true"][data-gmc-scheme="dark"] [data-gmc-footer-icon="true"],
 html[data-gmc-enabled="true"][data-gmc-scheme="dark"] [data-gmc-footer-before="true"]::before,
 html[data-gmc-enabled="true"][data-gmc-scheme="dark"] [data-gmc-footer-after="true"]::after,
@@ -1016,19 +1962,14 @@ html[data-gmc-enabled="true"][data-gmc-scheme="dark"] .adj,
 html[data-gmc-enabled="true"][data-gmc-scheme="dark"] .am6,
 html[data-gmc-enabled="true"][data-gmc-scheme="dark"] .amI,
 html[data-gmc-enabled="true"][data-gmc-scheme="dark"] .amJ,
-html[data-gmc-enabled="true"][data-gmc-scheme="dark"] .ajz,
-html[data-gmc-enabled="true"][data-gmc-scheme="dark"] .hB,
-html[data-gmc-enabled="true"][data-gmc-scheme="dark"] .mL,
-html[data-gmc-enabled="true"][data-gmc-scheme="dark"] .mI,
 html[data-gmc-enabled="true"][data-gmc-scheme="dark"] .asb,
 html[data-gmc-enabled="true"][data-gmc-scheme="dark"] .ar8,
 html[data-gmc-enabled="true"][data-gmc-scheme="dark"] .ar9,
 html[data-gmc-enabled="true"][data-gmc-scheme="dark"] .ase,
 html[data-gmc-enabled="true"][data-gmc-scheme="dark"] .asf,
-html[data-gmc-enabled="true"][data-gmc-scheme="dark"] .arl,
-html[data-gmc-enabled="true"][data-gmc-scheme="dark"] .bqY .bqX::before {
-  filter: invert(0.92) brightness(1.2) !important;
-  opacity: 0.92 !important;
+html[data-gmc-enabled="true"][data-gmc-scheme="dark"] .arl {
+  filter: invert(0.96) contrast(1.3) brightness(1.3) !important;
+  opacity: 0.96 !important;
 }
 
 /* Crop bottom sprite bleed on the Google One external-link icon */
@@ -1050,37 +1991,193 @@ html[data-gmc-enabled="true"][data-gmc-header-scheme="dark"] header[role="banner
   filter: invert(0.92) hue-rotate(180deg) contrast(1.08) !important;
 }
 
-/* Sidebar standard folder & collapse icons (both active & inactive, avoiding colored user labels) */
-html[data-gmc-enabled="true"][data-gmc-sidebar-scheme="dark"] div[role="navigation"] [class*="aHS-"] .qj::before,
-html[data-gmc-enabled="true"][data-gmc-sidebar-scheme="dark"] div[role="navigation"] [data-gmc-nav-icon="before"]::before,
-html[data-gmc-enabled="true"][data-gmc-sidebar-scheme="dark"] div[role="navigation"] [data-gmc-nav-icon="after"]::after,
-html[data-gmc-enabled="true"][data-gmc-sidebar-scheme="dark"] div[role="navigation"] [data-gmc-nav-icon="self"],
-html[data-gmc-enabled="true"][data-gmc-sidebar-scheme="dark"] div[role="navigation"] [data-gmc-nav-icon="img"] img,
-html[data-gmc-enabled="true"][data-gmc-sidebar-scheme="dark"] div[role="navigation"] .n6 .qj:not([style])::before,
-html[data-gmc-enabled="true"][data-gmc-sidebar-scheme="dark"] div[role="navigation"] .CL::before,
-html[data-gmc-enabled="true"][data-gmc-sidebar-scheme="dark"] div[role="navigation"] .H2 [role="button"]::before,
-html[data-gmc-enabled="true"][data-gmc-sidebar-scheme="dark"] div[role="navigation"] .aAv [role="button"]::before,
-html[data-gmc-enabled="true"][data-gmc-sidebar-scheme="dark"] div[role="navigation"] .aAv .G-asx,
-html[data-gmc-enabled="true"][data-gmc-sidebar-scheme="dark"] div[role="navigation"] .p9,
+/* Custom selectable theme-reactive Gmail header logos */
+html[data-gmc-enabled="true"]:not([data-gmc-header-logo="default"]) header[role="banner"] [data-gmc-native-logo="true"] {
+  display: none !important;
+}
+
+html[data-gmc-enabled="true"]:not([data-gmc-header-logo="default"]) header[role="banner"] [data-gmc-logo-host="true"] {
+  width: auto !important;
+  min-width: max-content !important;
+  overflow: visible !important;
+}
+
+#gmc-custom-logo {
+  display: none;
+  align-items: center;
+  gap: 9px;
+  text-decoration: none;
+  line-height: 1;
+  vertical-align: middle;
+  width: auto;
+  min-width: max-content;
+}
+
+html[data-gmc-enabled="true"]:not([data-gmc-header-logo="default"]) header[role="banner"] #gmc-custom-logo {
+  display: inline-flex !important;
+}
+
+#gmc-custom-logo .gmc-logo-svg {
+  flex-shrink: 0;
+  display: block;
+}
+
+#gmc-custom-logo .gmc-logo-wordmark {
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--gmc-header-text) !important;
+  white-space: nowrap;
+}
+
+#gmc-custom-logo[data-gmc-logo-id="terminal"] .gmc-logo-wordmark {
+  font-family: ui-monospace, "Cascadia Code", "Fira Code", Menlo, Consolas, monospace;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+#gmc-custom-logo .gmc-fill-accent {
+  fill: var(--gmc-accent) !important;
+}
+
+#gmc-custom-logo .gmc-stroke-accent {
+  stroke: var(--gmc-accent) !important;
+}
+
+#gmc-custom-logo .gmc-fill-header-text {
+  fill: var(--gmc-header-text) !important;
+}
+
+#gmc-custom-logo .gmc-stroke-header-text {
+  stroke: var(--gmc-header-text) !important;
+}
+
+#gmc-custom-logo .gmc-stroke-header-bg {
+  stroke: var(--gmc-bg-header) !important;
+}
+
+#gmc-custom-logo .gmc-fill-accent-tint {
+  fill: var(--gmc-accent) !important;
+  fill-opacity: 0.18;
+}
+
+/* Uniform high-contrast color across all sidebar folder & collapse icons (active & inactive) */
+html[data-gmc-enabled="true"] [data-gmc-nav-glyph="true"] {
+  background-image: none !important;
+  mask-image: none !important;
+  -webkit-mask-image: none !important;
+}
+
+html[data-gmc-enabled="true"] div[role="navigation"] :is(
+  [class*="aHS-"] .qj,
+  .qj[class*="aHS-"],
+  .n6 .qj:not([style]),
+  .CL,
+  .H2 [role="button"],
+  .aAv [role="button"],
+  [data-gmc-nav-synced]
+) {
+  opacity: 1 !important;
+}
+
+html[data-gmc-enabled="true"] div[role="navigation"] [data-gmc-nav-masked="true"],
+html[data-gmc-enabled="true"] div[role="navigation"] [data-gmc-nav-before-masked="true"]::before,
+html[data-gmc-enabled="true"] div[role="navigation"] [data-gmc-nav-after-masked="true"]::after,
+html[data-gmc-enabled="true"] div[role="navigation"] .gmc-nav-glyph[data-gmc-masked="true"] {
+  background-color: var(--gmc-sidebar-icon-color) !important;
+  opacity: 1 !important;
+}
+
+html[data-gmc-enabled="true"][data-gmc-sidebar-scheme] div[role="navigation"] [data-gmc-nav-before="true"]::before,
+html[data-gmc-enabled="true"][data-gmc-sidebar-scheme] div[role="navigation"] [data-gmc-nav-after="true"]::after,
+html[data-gmc-enabled="true"][data-gmc-sidebar-scheme] div[role="navigation"] [data-gmc-nav-icon-node="true"],
+html[data-gmc-enabled="true"][data-gmc-sidebar-scheme] div[role="navigation"] .gmc-nav-glyph:not([data-gmc-masked="true"]),
+html[data-gmc-enabled="true"][data-gmc-sidebar-scheme] div[role="navigation"] [class*="aHS-"] .qj:not([data-gmc-nav-before-masked="true"]):not([data-gmc-nav-glyph="true"])::before,
+html[data-gmc-enabled="true"][data-gmc-sidebar-scheme] div[role="navigation"] [class*="aHS-"] .qj:not([data-gmc-nav-after-masked="true"]):not([data-gmc-nav-glyph="true"])::after,
+html[data-gmc-enabled="true"][data-gmc-sidebar-scheme] div[role="navigation"] .qj[class*="aHS-"]:not([data-gmc-nav-before-masked="true"]):not([data-gmc-nav-glyph="true"])::before,
+html[data-gmc-enabled="true"][data-gmc-sidebar-scheme] div[role="navigation"] .qj[class*="aHS-"]:not([data-gmc-nav-after-masked="true"]):not([data-gmc-nav-glyph="true"])::after,
+html[data-gmc-enabled="true"][data-gmc-sidebar-scheme] div[role="navigation"] .n6 .qj:not([style]):not([data-gmc-nav-before-masked="true"]):not([data-gmc-nav-glyph="true"])::before,
+html[data-gmc-enabled="true"][data-gmc-sidebar-scheme] div[role="navigation"] .CL:not([data-gmc-nav-before-masked="true"]):not([data-gmc-nav-glyph="true"])::before,
+html[data-gmc-enabled="true"][data-gmc-sidebar-scheme] div[role="navigation"] .H2 [role="button"]:not([data-gmc-nav-before-masked="true"]):not([data-gmc-nav-glyph="true"])::before,
+html[data-gmc-enabled="true"][data-gmc-sidebar-scheme] div[role="navigation"] .aAv [role="button"]:not([data-gmc-nav-before-masked="true"]):not([data-gmc-nav-glyph="true"])::before,
+html[data-gmc-enabled="true"][data-gmc-sidebar-scheme] div[role="navigation"] .aAv .G-asx,
+html[data-gmc-enabled="true"][data-gmc-sidebar-scheme] div[role="navigation"] .p9:not([style]) {
+  filter: var(--gmc-sidebar-icon-filter) !important;
+  opacity: 1 !important;
+}
+
+/* Right companion bar icons */
 html[data-gmc-enabled="true"][data-gmc-sidebar-scheme="dark"] [data-gmc-companion-icon="true"],
 html[data-gmc-enabled="true"][data-gmc-sidebar-scheme="dark"] [data-gmc-companion-before="true"]::before,
-html[data-gmc-enabled="true"][data-gmc-sidebar-scheme="dark"] [data-gmc-companion-after="true"]::after {
+html[data-gmc-enabled="true"][data-gmc-sidebar-scheme="dark"] [data-gmc-companion-after="true"]::after,
+html[data-gmc-enabled="true"][data-gmc-sidebar-scheme="dark"] .gmc-comp-glyph:not([data-gmc-masked="true"]) {
   filter: invert(0.92) brightness(1.2) !important;
   opacity: 0.92 !important;
 }
 
-html[data-gmc-enabled="true"][data-gmc-sidebar-scheme="dark"] div[role="navigation"] [data-gmc-nav-icon="svg"] svg,
-html[data-gmc-enabled="true"][data-gmc-sidebar-scheme="dark"] [data-gmc-companion-svg="true"] {
+/* High-contrast '<' / '>' chevron for the Hide/Show side panel toggle in dark and light themes */
+html[data-gmc-enabled="true"][data-gmc-sidebar-scheme="dark"] [data-gmc-side-panel-toggle="true"] [data-gmc-companion-icon="true"],
+html[data-gmc-enabled="true"][data-gmc-sidebar-scheme="dark"] [data-gmc-side-panel-toggle="true"][data-gmc-companion-before="true"]::before,
+html[data-gmc-enabled="true"][data-gmc-sidebar-scheme="dark"] [data-gmc-side-panel-toggle="true"] [data-gmc-companion-before="true"]::before,
+html[data-gmc-enabled="true"][data-gmc-sidebar-scheme="dark"] [data-gmc-side-panel-toggle="true"][data-gmc-companion-after="true"]::after,
+html[data-gmc-enabled="true"][data-gmc-sidebar-scheme="dark"] [data-gmc-side-panel-toggle="true"] [data-gmc-companion-after="true"]::after,
+html[data-gmc-enabled="true"][data-gmc-sidebar-scheme="dark"] [data-gmc-side-panel-toggle="true"] > .gmc-comp-glyph:not([data-gmc-masked="true"]) {
+  filter: invert(1) grayscale(1) contrast(1.85) brightness(1.5) !important;
+  opacity: 0.96 !important;
+}
+
+html[data-gmc-enabled="true"][data-gmc-sidebar-scheme="dark"] [data-gmc-side-panel-toggle="true"]:hover [data-gmc-companion-icon="true"],
+html[data-gmc-enabled="true"][data-gmc-sidebar-scheme="dark"] [data-gmc-side-panel-toggle="true"]:hover[data-gmc-companion-before="true"]::before,
+html[data-gmc-enabled="true"][data-gmc-sidebar-scheme="dark"] [data-gmc-side-panel-toggle="true"]:hover [data-gmc-companion-before="true"]::before,
+html[data-gmc-enabled="true"][data-gmc-sidebar-scheme="dark"] [data-gmc-side-panel-toggle="true"]:hover[data-gmc-companion-after="true"]::after,
+html[data-gmc-enabled="true"][data-gmc-sidebar-scheme="dark"] [data-gmc-side-panel-toggle="true"]:hover [data-gmc-companion-after="true"]::after,
+html[data-gmc-enabled="true"][data-gmc-sidebar-scheme="dark"] [data-gmc-side-panel-toggle="true"]:hover > .gmc-comp-glyph:not([data-gmc-masked="true"]) {
+  filter: invert(1) grayscale(1) contrast(1.95) brightness(1.75) !important;
+  opacity: 1 !important;
+}
+
+html[data-gmc-enabled="true"][data-gmc-sidebar-scheme="light"] [data-gmc-side-panel-toggle="true"] [data-gmc-companion-icon="true"],
+html[data-gmc-enabled="true"][data-gmc-sidebar-scheme="light"] [data-gmc-side-panel-toggle="true"][data-gmc-companion-before="true"]::before,
+html[data-gmc-enabled="true"][data-gmc-sidebar-scheme="light"] [data-gmc-side-panel-toggle="true"] [data-gmc-companion-before="true"]::before,
+html[data-gmc-enabled="true"][data-gmc-sidebar-scheme="light"] [data-gmc-side-panel-toggle="true"][data-gmc-companion-after="true"]::after,
+html[data-gmc-enabled="true"][data-gmc-sidebar-scheme="light"] [data-gmc-side-panel-toggle="true"] [data-gmc-companion-after="true"]::after,
+html[data-gmc-enabled="true"][data-gmc-sidebar-scheme="light"] [data-gmc-side-panel-toggle="true"] > .gmc-comp-glyph:not([data-gmc-masked="true"]) {
+  filter: grayscale(1) contrast(1.75) brightness(0.38) !important;
+  opacity: 0.94 !important;
+}
+
+html[data-gmc-enabled="true"] [data-gmc-companion-masked="true"],
+html[data-gmc-enabled="true"] .gmc-comp-glyph[data-gmc-masked="true"] {
+  background-color: var(--gmc-sidebar-text) !important;
+}
+
+html[data-gmc-enabled="true"] [data-gmc-companion-svg="true"],
+html[data-gmc-enabled="true"] [data-gmc-side-panel-toggle="true"] svg {
   color: var(--gmc-sidebar-text) !important;
   fill: currentColor !important;
 }
 
-html[data-gmc-enabled="true"][data-gmc-header-scheme="dark"] header[role="banner"] svg {
+html[data-gmc-enabled="true"] [data-gmc-companion-svg="true"] path:not([fill="none"]),
+html[data-gmc-enabled="true"] [data-gmc-companion-svg="true"] polygon:not([fill="none"]),
+html[data-gmc-enabled="true"] [data-gmc-side-panel-toggle="true"] svg path:not([fill="none"]) {
+  fill: currentColor !important;
+}
+
+html[data-gmc-enabled="true"] [data-gmc-companion-svg="true"] path[stroke]:not([stroke="none"]),
+html[data-gmc-enabled="true"] [data-gmc-side-panel-toggle="true"] svg path[stroke]:not([stroke="none"]) {
+  stroke: currentColor !important;
+}
+
+html[data-gmc-enabled="true"][data-gmc-header-scheme="dark"] header[role="banner"] svg:not(.gmc-logo-svg) {
   color: var(--gmc-header-text) !important;
   fill: currentColor !important;
 }
 
-html[data-gmc-enabled="true"][data-gmc-scheme="dark"] div[role="main"] [role="button"] svg,
+html[data-gmc-enabled="true"] div[role="main"] :is([role="button"], button):not(.T-KT-Jp, .pJ, .T-I-atl, .dC > *, .a3s *, .editable *) svg,
+html[data-gmc-enabled="true"] div[role="main"] :is(.ha, .ade, .iH, .acZ, .gH, .gK, .amn) :is([role="button"], button, a):not(.T-KT-Jp, .pJ) svg,
+html[data-gmc-enabled="true"] [data-gmc-thread-svg="true"],
 html[data-gmc-enabled="true"][data-gmc-scheme="dark"] svg[data-gmc-check-icon="svg"],
 html[data-gmc-enabled="true"][data-gmc-scheme="dark"] [data-gmc-check-icon="svg"] svg,
 html[data-gmc-enabled="true"][data-gmc-scheme="dark"] svg[data-gmc-imp-icon="svg"],
@@ -1093,11 +2190,213 @@ html[data-gmc-enabled="true"][data-gmc-scheme="dark"] .l2 svg,
 html[data-gmc-enabled="true"][data-gmc-scheme="dark"] .aeG svg {
   color: var(--gmc-text-primary) !important;
   fill: currentColor !important;
+  opacity: 1 !important;
 }
 
-html[data-gmc-enabled="true"][data-gmc-sidebar-scheme="dark"] div[role="navigation"] .aim [class*="aHS-"] svg,
-html[data-gmc-enabled="true"][data-gmc-sidebar-scheme="dark"] div[role="navigation"] .aim[class*="aHS-"] svg,
-html[data-gmc-enabled="true"][data-gmc-sidebar-scheme="dark"] div[role="navigation"] .aAv svg {
-  color: var(--gmc-sidebar-text) !important;
+html[data-gmc-enabled="true"] div[role="main"] :is(.ha, .ade, .iH, .acZ, .gH, .gK, .amn) :is([role="button"], button, a):not(.T-KT-Jp, .pJ) svg :is(path, polygon, rect, circle, ellipse):not([fill="none"]),
+html[data-gmc-enabled="true"] [data-gmc-thread-svg="true"] :is(path, polygon, rect, circle, ellipse):not([fill="none"]) {
   fill: currentColor !important;
+}
+
+html[data-gmc-enabled="true"] div[role="main"] :is(.ha, .ade, .iH, .acZ, .gH, .gK, .amn) :is([role="button"], button, a):not(.T-KT-Jp, .pJ) svg :is(path, polygon, rect, circle, ellipse, line, polyline)[stroke]:not([stroke="none"]),
+html[data-gmc-enabled="true"] [data-gmc-thread-svg="true"] :is(path, polygon, rect, circle, ellipse, line, polyline)[stroke]:not([stroke="none"]) {
+  stroke: currentColor !important;
+}
+
+html[data-gmc-enabled="true"] [data-gmc-thread-glyph="true"] {
+  background-image: none !important;
+  mask-image: none !important;
+  -webkit-mask-image: none !important;
+}
+
+html[data-gmc-enabled="true"] [data-gmc-thread-masked="true"],
+html[data-gmc-enabled="true"] [data-gmc-thread-before-masked="true"]::before,
+html[data-gmc-enabled="true"] [data-gmc-thread-after-masked="true"]::after,
+html[data-gmc-enabled="true"] .gmc-thread-glyph[data-gmc-masked="true"] {
+  background-color: var(--gmc-text-primary) !important;
+}
+
+html[data-gmc-enabled="true"][data-gmc-scheme="dark"] div[role="main"] [data-gmc-thread-before="true"]::before,
+html[data-gmc-enabled="true"][data-gmc-scheme="dark"] div[role="main"] [data-gmc-thread-after="true"]::after {
+  filter: invert(1) grayscale(1) contrast(1.85) brightness(1.5) !important;
+}
+
+html[data-gmc-enabled="true"][data-gmc-scheme="dark"] div[role="main"] [data-gmc-thread-icon="true"],
+html[data-gmc-enabled="true"][data-gmc-scheme="dark"] div[role="main"] .gmc-thread-glyph:not([data-gmc-masked="true"]) {
+  filter: invert(1) grayscale(1) contrast(1.85) brightness(1.5) !important;
+  opacity: 0.96 !important;
+}
+
+html[data-gmc-enabled="true"][data-gmc-scheme="dark"] div[role="main"] :is(
+  .hB,
+  .hE,
+  .hF,
+  .mK,
+  .mL,
+  .mI,
+  .ajz,
+  .ajy,
+  .gx,
+  .hD
+):not([data-gmc-thread-synced]):not([data-gmc-thread-synced] *):not([data-gmc-thread-glyph="true"]):not([data-gmc-thread-before="true"]):not([data-gmc-thread-after="true"]):not([data-gmc-thread-before-masked="true"]):not([data-gmc-thread-after-masked="true"]):not([data-gmc-thread-svg="true"]):not(:has(*)) {
+  filter: invert(1) grayscale(1) contrast(1.85) brightness(1.5) !important;
+  opacity: 0.96 !important;
+}
+
+html[data-gmc-enabled="true"][data-gmc-scheme="light"] div[role="main"] [data-gmc-thread-before="true"]::before,
+html[data-gmc-enabled="true"][data-gmc-scheme="light"] div[role="main"] [data-gmc-thread-after="true"]::after {
+  filter: grayscale(1) contrast(1.75) brightness(0.38) !important;
+}
+
+html[data-gmc-enabled="true"][data-gmc-scheme="light"] div[role="main"] [data-gmc-thread-icon="true"],
+html[data-gmc-enabled="true"][data-gmc-scheme="light"] div[role="main"] .gmc-thread-glyph:not([data-gmc-masked="true"]) {
+  filter: grayscale(1) contrast(1.75) brightness(0.38) !important;
+  opacity: 0.94 !important;
+}
+
+html[data-gmc-enabled="true"][data-gmc-sidebar-scheme] div[role="navigation"] :is(
+  [data-gmc-nav-svg="true"],
+  .aim [class*="aHS-"] svg,
+  .aim[class*="aHS-"] svg,
+  [class*="aHS-"] .qj svg,
+  .n6 svg,
+  .CL svg,
+  .H2 [role="button"] svg,
+  .aAv [role="button"] svg
+) {
+  color: var(--gmc-sidebar-icon-color) !important;
+  fill: currentColor !important;
+  opacity: 1 !important;
+}
+
+html[data-gmc-enabled="true"][data-gmc-sidebar-scheme] div[role="navigation"] :is(
+  [data-gmc-nav-svg="true"],
+  .aim [class*="aHS-"] svg,
+  .aim[class*="aHS-"] svg,
+  [class*="aHS-"] .qj svg,
+  .n6 svg,
+  .CL svg,
+  .H2 [role="button"] svg,
+  .aAv [role="button"] svg
+) :is(path, polygon, rect, circle, ellipse):not([fill="none"]) {
+  fill: currentColor !important;
+}
+
+html[data-gmc-enabled="true"][data-gmc-sidebar-scheme] div[role="navigation"] :is(
+  [data-gmc-nav-svg="true"],
+  .aim [class*="aHS-"] svg,
+  .aim[class*="aHS-"] svg,
+  [class*="aHS-"] .qj svg,
+  .n6 svg,
+  .CL svg,
+  .H2 [role="button"] svg,
+  .aAv [role="button"] svg
+) :is(path, polygon, rect, circle, ellipse, line, polyline)[stroke]:not([stroke="none"]) {
+  stroke: currentColor !important;
+}
+
+/* Compose header (_ / expand / close) & compose toolbar / formatting icon contrast */
+html[data-gmc-enabled="true"] [data-gmc-compose-glyph="true"],
+html[data-gmc-enabled="true"] [data-gmc-compose-hdr-glyph="true"] {
+  background-image: none !important;
+  mask-image: none !important;
+  -webkit-mask-image: none !important;
+}
+
+html[data-gmc-enabled="true"] [data-gmc-compose-masked="true"],
+html[data-gmc-enabled="true"] [data-gmc-compose-before-masked="true"]::before,
+html[data-gmc-enabled="true"] [data-gmc-compose-after-masked="true"]::after,
+html[data-gmc-enabled="true"] .gmc-compose-glyph[data-gmc-masked="true"] {
+  background-color: var(--gmc-text-primary) !important;
+}
+
+html[data-gmc-enabled="true"] [data-gmc-compose-hdr-masked="true"],
+html[data-gmc-enabled="true"] [data-gmc-compose-hdr-before-masked="true"]::before,
+html[data-gmc-enabled="true"] [data-gmc-compose-hdr-after-masked="true"]::after,
+html[data-gmc-enabled="true"] .gmc-compose-hdr-glyph[data-gmc-masked="true"] {
+  background-color: var(--gmc-header-text) !important;
+}
+
+html[data-gmc-enabled="true"][data-gmc-header-scheme="dark"] :is(.nH.Hd, [role="dialog"]:has(.aoP), .AD:has(.aoP)) [data-gmc-compose-hdr-before="true"]::before,
+html[data-gmc-enabled="true"][data-gmc-header-scheme="dark"] :is(.nH.Hd, [role="dialog"]:has(.aoP), .AD:has(.aoP)) [data-gmc-compose-hdr-after="true"]::after {
+  filter: invert(1) grayscale(1) contrast(1.85) brightness(1.45) !important;
+}
+
+html[data-gmc-enabled="true"][data-gmc-header-scheme="dark"] :is(.nH.Hd, [role="dialog"]:has(.aoP), .AD:has(.aoP)) :is(
+  [data-gmc-compose-hdr-icon="true"],
+  .gmc-compose-hdr-glyph:not([data-gmc-masked="true"]),
+  :is(.Hm .Hl, .Hm .Hq, .Hm .Ha):not([data-gmc-compose-hdr-synced]):not([data-gmc-compose-hdr-synced] *):not([data-gmc-compose-hdr-glyph="true"]):not([data-gmc-compose-hdr-before="true"]):not([data-gmc-compose-hdr-after="true"]):not([data-gmc-compose-hdr-before-masked="true"]):not([data-gmc-compose-hdr-after-masked="true"]):not([data-gmc-compose-hdr-svg="true"]):not(:has(*))
+) {
+  filter: invert(1) grayscale(1) contrast(1.85) brightness(1.45) !important;
+  opacity: 0.94 !important;
+}
+
+html[data-gmc-enabled="true"] :is(.nH.Hd, [role="dialog"]:has(.aoP), .AD:has(.aoP)) :is(.Hy, .Hm, .aYF) :is([data-gmc-compose-hdr-svg="true"], svg) {
+  color: var(--gmc-header-text) !important;
+  fill: currentColor !important;
+}
+
+html[data-gmc-enabled="true"] :is(.nH.Hd, [role="dialog"]:has(.aoP), .AD:has(.aoP)) :is(.Hy, .Hm, .aYF) [data-gmc-compose-hdr-svg="true"] :is(path, polygon, rect, circle, ellipse):not([fill="none"]) {
+  fill: currentColor !important;
+}
+
+html[data-gmc-enabled="true"] :is(.nH.Hd, [role="dialog"]:has(.aoP), .AD:has(.aoP)) :is(.Hy, .Hm, .aYF) [data-gmc-compose-hdr-svg="true"] :is(path, polygon, rect, circle, ellipse, line, polyline)[stroke]:not([stroke="none"]) {
+  stroke: currentColor !important;
+}
+
+html[data-gmc-enabled="true"][data-gmc-scheme="dark"] :is(.nH.Hd, .M9, .aoP) [data-gmc-compose-before="true"]::before,
+html[data-gmc-enabled="true"][data-gmc-scheme="dark"] :is(.nH.Hd, .M9, .aoP) [data-gmc-compose-after="true"]::after {
+  filter: invert(1) grayscale(1) contrast(1.8) brightness(1.45) !important;
+}
+
+html[data-gmc-enabled="true"][data-gmc-scheme="dark"] :is(.nH.Hd, .M9, .aoP) :is(
+  [data-gmc-compose-icon="true"],
+  .gmc-compose-glyph:not([data-gmc-masked="true"]),
+  :is(
+    .btC .aaA,
+    .aDh .aaA,
+    .aX .J-Z-I-J3,
+    .aX .J-Z-M-I-J4,
+    .J-Z .J-Z-I-J3,
+    .J-Z .J-Z-M-I-J4,
+    .J-Z .aaA,
+    .dv,
+    .og,
+    .vq,
+    .vM
+  ):not([data-gmc-compose-synced]):not([data-gmc-compose-synced] *):not([data-gmc-compose-glyph="true"]):not([data-gmc-compose-before="true"]):not([data-gmc-compose-after="true"]):not([data-gmc-compose-before-masked="true"]):not([data-gmc-compose-after-masked="true"]):not([data-gmc-compose-svg="true"]):not(:has(*))
+),
+html[data-gmc-enabled="true"][data-gmc-scheme="dark"] .ajR .ajT:not([data-gmc-compose-synced]):not([data-gmc-compose-synced] *):not([data-gmc-compose-glyph="true"]):not(:has(*)) {
+  filter: invert(1) grayscale(1) contrast(1.8) brightness(1.45) !important;
+  opacity: 0.94 !important;
+}
+
+html[data-gmc-enabled="true"][data-gmc-scheme="dark"] :is(.M9, .aoP) :is(.btC, .aDh, .aX, .J-Z, .aoD, .fX, .dL, .vI, .ajR) :is([data-gmc-compose-svg="true"], svg) {
+  color: var(--gmc-text-primary) !important;
+  fill: currentColor !important;
+}
+
+html[data-gmc-enabled="true"][data-gmc-scheme="dark"] :is(.M9, .aoP) [data-gmc-compose-svg="true"] :is(path, polygon, rect, circle, ellipse):not([fill="none"]) {
+  fill: currentColor !important;
+}
+
+html[data-gmc-enabled="true"][data-gmc-scheme="dark"] :is(.M9, .aoP) [data-gmc-compose-svg="true"] :is(path, polygon, rect, circle, ellipse, line, polyline)[stroke]:not([stroke="none"]) {
+  stroke: currentColor !important;
+}
+
+/* Keep Compose Send split-button caret and SVG high-contrast on --gmc-accent */
+html[data-gmc-enabled="true"][data-gmc-accent-scheme] :is(.M9, .aoP) :is(.T-I-atl, .dC > .T-I, .dC > [role="button"], .dC > button) svg,
+html[data-gmc-enabled="true"][data-gmc-accent-scheme] div[role="main"] :is(.M9, .aoP) :is(.T-I-atl, .dC) [role="button"] svg {
+  color: var(--gmc-accent-text) !important;
+  fill: currentColor !important;
+}
+
+html[data-gmc-enabled="true"][data-gmc-accent-scheme="light"] :is(.M9, .aoP) :is(.T-I-atl, .dC) .G-asx {
+  filter: grayscale(1) contrast(1.85) brightness(0.22) !important;
+  opacity: 0.96 !important;
+}
+
+html[data-gmc-enabled="true"][data-gmc-accent-scheme="dark"] :is(.M9, .aoP) :is(.T-I-atl, .dC) .G-asx {
+  filter: invert(1) grayscale(1) contrast(1.85) brightness(1.55) !important;
+  opacity: 0.98 !important;
 }

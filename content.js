@@ -9,7 +9,16 @@
   const LOCAL_CACHE_KEY = "__gmc_cached_settings_v1";
   let currentSettings = GMC.sanitizeSettings(GMC.DEFAULT_SETTINGS);
   let saveTimer = null;
+  let pendingSaveSettings = null;
+  let lastLocalSerialized = "";
   let footerSyncTimer = null;
+  let appliedRootEnabled = null;
+  let appliedRootLogoId = null;
+  const appliedRootAttrs = Object.create(null);
+  const appliedRootVars = Object.create(null);
+  const observedNavResizeEls = typeof WeakSet === "function" ? new WeakSet() : null;
+  let navResizeObserver = null;
+  let navResizeRaf = null;
 
   function syncFooterElements() {
     footerSyncTimer = null;
@@ -165,7 +174,9 @@
           continue;
         }
         if (
-          el.closest('.G-atb, [gh="tm"], [gh="mtb"], .a3s, .iY, table[role="grid"], .amn, .aeG, .l2')
+          el.closest(
+            '.G-atb, .aeH, .aKh, [role="tablist"], .nH.Hd, .aoP, [role="complementary"], .bAw, .brC-aT5-aOt-Jw, [role="navigation"], [gh="tm"], [gh="mtb"], .a3s, .iY, table[role="grid"], .amn, .aeG, .l2'
+          )
         ) {
           el.dataset.gmcSearchScanned = "1";
           continue;
@@ -206,39 +217,51 @@
   function syncToolbarIcons() {
     const toolbars = document.querySelectorAll('.aeH, .G-atb, [gh="tm"], [gh="mtb"]');
     const staticFilteredSelector =
-      ".T-I-J3, .G-asx, .adk, .adj, .am6, .amI, .amJ, .ajz, .hB, .mL, .mI, .asb, .ar8, .ar9, .ase, .asf, .arl, .bqX";
+      ".T-I-J3, .G-asx, .ita-kd-img, .ita-kd-icon, .ita-kd-icon-span, .ita-kd-arrow, .ita-kd-checkbox, .adk, .adj, .am6, .amI, .amJ, .ajz, .hB, .mL, .mI, .asb, .ar8, .ar9, .ase, .asf, .arl, .bqX";
     for (const bar of toolbars) {
-      const widgets = bar.querySelectorAll('a.ita-kd-icon-button, .J-Z-I, .a8X, .G-Ni button, .G-Ni [role="button"], .G-Ni a');
+      const widgets = bar.querySelectorAll('.ita-kd-icon-button, .J-Z-I, .a8X, .G-Ni button, .G-Ni [role="button"], .G-Ni a');
       for (const widget of widgets) {
         const tbSig = `${widget.className}|${widget.childElementCount}`;
         if (widget.dataset.gmcTbSynced === tbSig) {
           continue;
         }
-        widget.dataset.gmcTbSynced = tbSig;
 
-        if (widget.matches(staticFilteredSelector) || widget.querySelector(".T-I-J3, .adk, .adj, .am6")) {
+        if (widget.matches(staticFilteredSelector) || widget.querySelector(".T-I-J3, .adk, .adj, .am6, .ita-kd-img, .ita-kd-icon, .ita-kd-icon-span, .ita-kd-arrow")) {
+          widget.dataset.gmcTbSynced = tbSig;
           continue;
         }
+        let matched = false;
         for (const svg of widget.querySelectorAll("svg")) {
           svg.setAttribute("data-gmc-tb-icon", "svg");
+          matched = true;
         }
         if (widget.children.length === 0) {
-          tagGraphicLayer(widget, "data-gmc-tb-icon");
-          continue;
+          if (tagGraphicLayer(widget, "data-gmc-tb-icon")) {
+            matched = true;
+          }
+        } else {
+          for (const leaf of widget.querySelectorAll("img, span, div")) {
+            if (
+              leaf.closest(staticFilteredSelector) ||
+              leaf.querySelector(staticFilteredSelector) ||
+              leaf.querySelector("svg") ||
+              (leaf.tagName !== "IMG" && leaf.children.length > 0)
+            ) {
+              continue;
+            }
+            if ((leaf.textContent || "").trim() !== "") {
+              continue;
+            }
+            if (tagGraphicLayer(leaf, "data-gmc-tb-icon")) {
+              matched = true;
+            }
+          }
         }
-        for (const leaf of widget.querySelectorAll("img, span, div")) {
-          if (
-            leaf.closest(staticFilteredSelector) ||
-            leaf.querySelector(staticFilteredSelector) ||
-            leaf.querySelector("svg") ||
-            (leaf.tagName !== "IMG" && leaf.children.length > 0)
-          ) {
-            continue;
-          }
-          if ((leaf.textContent || "").trim() !== "") {
-            continue;
-          }
-          tagGraphicLayer(leaf, "data-gmc-tb-icon");
+        const missCount = Number(widget.dataset.gmcTbMissCount || "0") + 1;
+        if (matched || (widget.textContent || "").trim() !== "" || missCount >= 2) {
+          widget.dataset.gmcTbSynced = tbSig;
+        } else {
+          widget.dataset.gmcTbMissCount = String(missCount);
         }
       }
     }
@@ -279,6 +302,7 @@
       }
       for (const leaf of item.querySelectorAll("img, span, div")) {
         if (
+          leaf.closest(".ita-kd-img, .ita-kd-icon, .ita-kd-icon-span, .ita-kd-arrow, .ita-kd-checkbox") ||
           leaf.querySelector("svg") ||
           (leaf.tagName !== "IMG" && (leaf.children.length > 0 || (leaf.textContent || "").trim() !== ""))
         ) {
@@ -344,6 +368,247 @@
     }
   }
 
+  function clearIsolatedGlyph(host, glyphClass) {
+    const oldGlyph = host.querySelector(`:scope > .${glyphClass}`);
+    if (oldGlyph) {
+      oldGlyph.remove();
+    }
+    if (host.dataset.gmcPosForced === "1") {
+      host.style.removeProperty("position");
+      delete host.dataset.gmcPosForced;
+    }
+  }
+
+  function isolateSelfGraphic(host, selfStyle, glyphClass, attrName, attrValue) {
+    const glyph = document.createElement("span");
+    glyph.className = glyphClass;
+    glyph.setAttribute("aria-hidden", "true");
+    glyph.style.boxSizing = "border-box";
+    glyph.style.paddingTop = selfStyle.paddingTop;
+    glyph.style.paddingRight = selfStyle.paddingRight;
+    glyph.style.paddingBottom = selfStyle.paddingBottom;
+    glyph.style.paddingLeft = selfStyle.paddingLeft;
+    const bgImg = selfStyle.backgroundImage;
+    if (bgImg && bgImg !== "none") {
+      glyph.style.backgroundImage = bgImg;
+      glyph.style.backgroundPosition = selfStyle.backgroundPosition;
+      glyph.style.backgroundSize = selfStyle.backgroundSize;
+      glyph.style.backgroundRepeat = selfStyle.backgroundRepeat;
+      glyph.style.backgroundOrigin = selfStyle.backgroundOrigin;
+      glyph.style.backgroundClip = selfStyle.backgroundClip;
+    } else {
+      const maskImg = selfStyle.maskImage || selfStyle.webkitMaskImage;
+      if (maskImg && maskImg !== "none") {
+        glyph.style.maskImage = maskImg;
+        glyph.style.webkitMaskImage = maskImg;
+        glyph.style.maskPosition = selfStyle.maskPosition || selfStyle.webkitMaskPosition || "center";
+        glyph.style.maskSize = selfStyle.maskSize || selfStyle.webkitMaskSize || "contain";
+        glyph.style.maskRepeat = selfStyle.maskRepeat || selfStyle.webkitMaskRepeat || "no-repeat";
+        glyph.setAttribute("data-gmc-masked", "true");
+      }
+    }
+    if (selfStyle.position === "static") {
+      host.style.position = "relative";
+      host.dataset.gmcPosForced = "1";
+    }
+    host.appendChild(glyph);
+    host.setAttribute(attrName, attrValue);
+  }
+
+  const COMPANION_ICON_CFG = {
+    sigAttr: "data-gmc-comp-synced",
+    missAttr: "data-gmc-comp-miss-count",
+    glyphClass: "gmc-comp-glyph",
+    svgAttr: "data-gmc-companion-svg",
+    beforeAttr: "data-gmc-companion-before",
+    afterAttr: "data-gmc-companion-after",
+    iconAttr: "data-gmc-companion-icon",
+    maskedAttr: "data-gmc-companion-masked",
+    selfGlyphAttr: "data-gmc-companion-glyph",
+    requireEmptyTextForSelf: false
+  };
+
+  const COMPOSE_HDR_CFG = {
+    sigAttr: "data-gmc-compose-hdr-synced",
+    missAttr: "data-gmc-compose-hdr-miss",
+    glyphClass: "gmc-compose-hdr-glyph",
+    svgAttr: "data-gmc-compose-hdr-svg",
+    beforeAttr: "data-gmc-compose-hdr-before",
+    afterAttr: "data-gmc-compose-hdr-after",
+    beforeMaskedAttr: "data-gmc-compose-hdr-before-masked",
+    afterMaskedAttr: "data-gmc-compose-hdr-after-masked",
+    iconAttr: "data-gmc-compose-hdr-icon",
+    maskedAttr: "data-gmc-compose-hdr-masked",
+    selfGlyphAttr: "data-gmc-compose-hdr-glyph",
+    requireEmptyTextForSelf: true
+  };
+
+  const COMPOSE_ICON_CFG = {
+    sigAttr: "data-gmc-compose-synced",
+    missAttr: "data-gmc-compose-miss",
+    glyphClass: "gmc-compose-glyph",
+    svgAttr: "data-gmc-compose-svg",
+    beforeAttr: "data-gmc-compose-before",
+    afterAttr: "data-gmc-compose-after",
+    beforeMaskedAttr: "data-gmc-compose-before-masked",
+    afterMaskedAttr: "data-gmc-compose-after-masked",
+    iconAttr: "data-gmc-compose-icon",
+    maskedAttr: "data-gmc-compose-masked",
+    selfGlyphAttr: "data-gmc-compose-glyph",
+    requireEmptyTextForSelf: true
+  };
+
+  const THREAD_ICON_CFG = {
+    sigAttr: "data-gmc-thread-synced",
+    missAttr: "data-gmc-thread-miss",
+    glyphClass: "gmc-thread-glyph",
+    svgAttr: "data-gmc-thread-svg",
+    beforeAttr: "data-gmc-thread-before",
+    afterAttr: "data-gmc-thread-after",
+    beforeMaskedAttr: "data-gmc-thread-before-masked",
+    afterMaskedAttr: "data-gmc-thread-after-masked",
+    iconAttr: "data-gmc-thread-icon",
+    maskedAttr: "data-gmc-thread-masked",
+    selfGlyphAttr: "data-gmc-thread-glyph",
+    requireEmptyTextForSelf: true
+  };
+
+  const NAV_ICON_CFG = {
+    sigAttr: "data-gmc-nav-synced",
+    missAttr: "data-gmc-nav-miss",
+    glyphClass: "gmc-nav-glyph",
+    svgAttr: "data-gmc-nav-svg",
+    beforeAttr: "data-gmc-nav-before",
+    afterAttr: "data-gmc-nav-after",
+    beforeMaskedAttr: "data-gmc-nav-before-masked",
+    afterMaskedAttr: "data-gmc-nav-after-masked",
+    iconAttr: "data-gmc-nav-icon-node",
+    maskedAttr: "data-gmc-nav-masked",
+    selfGlyphAttr: "data-gmc-nav-glyph",
+    requireEmptyTextForSelf: true
+  };
+
+  function isStyleVisible(styleObj) {
+    if (!styleObj || styleObj.display === "none" || styleObj.visibility === "hidden") {
+      return false;
+    }
+    const op = parseFloat(styleObj.opacity);
+    return !Number.isFinite(op) || op > 0.05;
+  }
+
+  function syncButtonGraphicLayer(btn, cfg, sigExtra = "") {
+    if (!btn) {
+      return;
+    }
+    const hasGlyph = btn.querySelector(`:scope > .${cfg.glyphClass}`) !== null;
+    const baseChildren = btn.childElementCount - (hasGlyph ? 1 : 0);
+    const fullSig = `${btn.className}|${baseChildren}|${sigExtra}`;
+    if (btn.getAttribute(cfg.sigAttr) === fullSig) {
+      return;
+    }
+
+    const clearAttrs = [
+      cfg.svgAttr,
+      cfg.beforeAttr,
+      cfg.afterAttr,
+      cfg.beforeMaskedAttr,
+      cfg.afterMaskedAttr,
+      cfg.iconAttr,
+      cfg.maskedAttr,
+      cfg.selfGlyphAttr
+    ].filter(Boolean);
+    for (const attr of clearAttrs) {
+      btn.removeAttribute(attr);
+      for (const prev of btn.querySelectorAll(`[${attr}]`)) {
+        prev.removeAttribute(attr);
+      }
+    }
+    clearIsolatedGlyph(btn, cfg.glyphClass);
+
+    let foundGraphic = false;
+    for (const svg of btn.querySelectorAll("svg")) {
+      svg.setAttribute(cfg.svgAttr, "true");
+      foundGraphic = true;
+    }
+
+    const markPseudo = (el, pseudoName, attr, maskedAttr) => {
+      const ps = globalScope.getComputedStyle(el, pseudoName);
+      if (!isStyleVisible(ps) || !hasCssGraphic(ps, true)) {
+        return false;
+      }
+      const bgImg = ps.backgroundImage;
+      const hasBg = Boolean(bgImg && bgImg !== "none" && !bgImg.includes("-gradient("));
+      const maskImg = ps.maskImage || ps.webkitMaskImage;
+      if (maskedAttr && maskImg && maskImg !== "none" && !hasBg && !(ps.content && ps.content.includes("url("))) {
+        el.setAttribute(maskedAttr, "true");
+      } else {
+        el.setAttribute(attr, "true");
+      }
+      return true;
+    };
+
+    const markSprite = (el) => {
+      const hasBefore = markPseudo(el, "::before", cfg.beforeAttr, cfg.beforeMaskedAttr);
+      const hasAfter = markPseudo(el, "::after", cfg.afterAttr, cfg.afterMaskedAttr);
+      return hasBefore || hasAfter;
+    };
+
+    if (markSprite(btn)) {
+      foundGraphic = true;
+    }
+    for (const child of btn.querySelectorAll("img, span, div")) {
+      const hasPseudo = markSprite(child);
+      if (hasPseudo) {
+        foundGraphic = true;
+      }
+      if (
+        hasPseudo ||
+        child.querySelector("svg") ||
+        (child.tagName !== "IMG" && (child.children.length > 0 || (child.textContent || "").trim() !== ""))
+      ) {
+        continue;
+      }
+      const childStyle = globalScope.getComputedStyle(child);
+      if (!isStyleVisible(childStyle)) {
+        continue;
+      }
+      const bgImg = childStyle.backgroundImage;
+      const hasBgGraphic = Boolean(bgImg && bgImg !== "none" && !bgImg.includes("-gradient("));
+      const maskImg = childStyle.maskImage || childStyle.webkitMaskImage;
+      if (maskImg && maskImg !== "none" && !hasBgGraphic) {
+        child.setAttribute(cfg.maskedAttr, "true");
+        foundGraphic = true;
+      } else if (hasBgGraphic || (child.tagName === "IMG" && !(child.getAttribute("src") || "").includes("cleardot.gif"))) {
+        child.setAttribute(cfg.iconAttr, "true");
+        foundGraphic = true;
+      }
+    }
+
+    if (!foundGraphic) {
+      if (btn.tagName === "IMG") {
+        const selfStyle = globalScope.getComputedStyle(btn);
+        if (hasCssGraphic(selfStyle) || btn.getAttribute("src")) {
+          btn.setAttribute(cfg.iconAttr, "true");
+          foundGraphic = true;
+        }
+      } else if (!cfg.requireEmptyTextForSelf || (btn.textContent || "").trim() === "") {
+        const selfStyle = globalScope.getComputedStyle(btn);
+        if (hasCssGraphic(selfStyle)) {
+          isolateSelfGraphic(btn, selfStyle, cfg.glyphClass, cfg.selfGlyphAttr, "true");
+          foundGraphic = true;
+        }
+      }
+    }
+
+    const missCount = Number(btn.getAttribute(cfg.missAttr) || "0") + 1;
+    if (foundGraphic || missCount >= 2) {
+      btn.setAttribute(cfg.sigAttr, fullSig);
+      btn.removeAttribute(cfg.missAttr);
+    } else {
+      btn.setAttribute(cfg.missAttr, String(missCount));
+    }
+  }
+
   function syncCompanionIcons() {
     const controls = new Set();
     const panels = document.querySelectorAll('[role="complementary"], .brC-aT5-aOt-Jw, .bAw');
@@ -352,7 +617,9 @@
         controls.add(btn);
       }
     }
-    for (const btn of document.querySelectorAll('[aria-label*="side panel" i], [data-tooltip*="side panel" i], [aria-label*="add-on" i], [data-tooltip*="add-on" i]')) {
+    for (const btn of document.querySelectorAll(
+      '[aria-label*="side panel" i], [data-tooltip*="side panel" i], [aria-label*="add-on" i], [data-tooltip*="add-on" i], .brC-dA-I[role="button"], .brC-dA-I [role="button"], .aT5-aOt-I[role="button"]'
+    )) {
       controls.add(btn);
     }
 
@@ -373,58 +640,104 @@
         continue;
       }
 
-      const compSig = `${btn.className}|${btn.childElementCount}`;
-      if (btn.dataset.gmcCompSynced === compSig) {
-        continue;
-      }
-      btn.dataset.gmcCompSynced = compSig;
-
-      btn.removeAttribute("data-gmc-companion-before");
-      btn.removeAttribute("data-gmc-companion-after");
-      for (const prev of btn.querySelectorAll(
-        "[data-gmc-companion-svg], [data-gmc-companion-before], [data-gmc-companion-after], [data-gmc-companion-icon]"
-      )) {
-        prev.removeAttribute("data-gmc-companion-svg");
-        prev.removeAttribute("data-gmc-companion-before");
-        prev.removeAttribute("data-gmc-companion-after");
-        prev.removeAttribute("data-gmc-companion-icon");
-      }
-
-      for (const svg of btn.querySelectorAll("svg")) {
-        svg.setAttribute("data-gmc-companion-svg", "true");
-      }
-
-      const markSprite = (el) => {
-        let markedPseudo = false;
-        const beforeBg = globalScope.getComputedStyle(el, "::before").backgroundImage;
-        if (beforeBg && beforeBg !== "none") {
-          el.setAttribute("data-gmc-companion-before", "true");
-          markedPseudo = true;
+      const isSidePanelToggle =
+        label.includes("side panel") ||
+        btn.classList.contains("aT5-aOt-I") ||
+        btn.classList.contains("brC-dA-I") ||
+        btn.closest(".brC-dA-I, .brC-dA-I-Jw") !== null;
+      if (isSidePanelToggle) {
+        btn.setAttribute("data-gmc-side-panel-toggle", "true");
+        const wrap = btn.closest(".brC-dA-I-Jw");
+        if (wrap && wrap !== btn) {
+          wrap.setAttribute("data-gmc-side-panel-wrap", "true");
         }
-        const afterBg = globalScope.getComputedStyle(el, "::after").backgroundImage;
-        if (afterBg && afterBg !== "none") {
-          el.setAttribute("data-gmc-companion-after", "true");
-          markedPseudo = true;
-        }
-        return markedPseudo;
-      };
+      }
 
-      markSprite(btn);
-      for (const child of btn.querySelectorAll("img, span, div")) {
-        const hasPseudo = markSprite(child);
+      syncButtonGraphicLayer(btn, COMPANION_ICON_CFG, label);
+    }
+  }
+
+  function syncOutermostBarIcons(bars, selector, cfg, skipFn) {
+    const seen = new Set();
+    for (const bar of bars) {
+      for (const ctrl of bar.querySelectorAll(selector)) {
+        if (seen.has(ctrl) || (skipFn && skipFn(ctrl, bar))) {
+          continue;
+        }
+        const parentCtrl = ctrl.parentElement && ctrl.parentElement.closest(selector);
+        if (parentCtrl && bar.contains(parentCtrl)) {
+          continue;
+        }
+        seen.add(ctrl);
+        const label = `${ctrl.getAttribute("aria-label") || ""} ${ctrl.getAttribute("data-tooltip") || ""}`;
+        syncButtonGraphicLayer(ctrl, cfg, label);
+      }
+    }
+  }
+
+  function syncComposeIcons() {
+    const hdrBars = document.querySelectorAll('.nH.Hd .Hy, .nH.Hd .Hm, .AD .Hy, .AD .Hm, .aYF, [role="dialog"]:has(.aoP) .Hy, [role="dialog"]:has(.aoP) .Hm');
+    syncOutermostBarIcons(
+      hdrBars,
+      ".Hl, .Hq, .Ha, button, [role=\"button\"]",
+      COMPOSE_HDR_CFG,
+      (ctrl) => Boolean(ctrl.closest('.editable, [role="textbox"]'))
+    );
+
+    const composeRoots = document.querySelectorAll(".nH.Hd, .AD, .M9, .aoP, .ip.iq");
+    const seen = new Set();
+    for (const root of composeRoots) {
+      const ctrls = root.querySelectorAll(
+        '.btC .T-I:not(.T-I-atl), .btC [role="button"]:not(.T-I-atl), .btC button:not(.T-I-atl), .btC .wG, .btC .J-Z-I, .btC .oh, .aDh .wG, .aDh .J-Z-I, .aDh [role="button"]:not(.T-I-atl), .aX .J-Z-I, .aX .J-Z-M-I, .J-Z .J-Z-I, .J-Z .J-Z-M-I, .aoD [role="button"]:not(.aB), .aoD button, .fX [role="button"]:not(.aB), .fX button, .dL .vq, .vI .vq, .vR .vM, .afV .vM, .ajR'
+      );
+      for (const ctrl of ctrls) {
         if (
-          hasPseudo ||
-          child.querySelector("svg") ||
-          (child.tagName !== "IMG" && (child.children.length > 0 || (child.textContent || "").trim() !== ""))
+          seen.has(ctrl) ||
+          ctrl.matches(".T-I-atl, .aB") ||
+          ctrl.closest('.Hy, .Hm, .aYF, .editable, [role="textbox"], .T-I-atl, .dC')
         ) {
           continue;
         }
-        const bg = globalScope.getComputedStyle(child).backgroundImage;
-        if (child.tagName === "IMG" || (bg && bg !== "none")) {
-          child.setAttribute("data-gmc-companion-icon", "true");
-        }
+        seen.add(ctrl);
+        const label = `${ctrl.getAttribute("aria-label") || ""} ${ctrl.getAttribute("data-tooltip") || ""}`;
+        syncButtonGraphicLayer(ctrl, COMPOSE_ICON_CFG, label);
       }
     }
+  }
+
+  function syncThreadActionIcons() {
+    const threadBars = document.querySelectorAll(
+      'div[role="main"] .ha, div[role="main"] .ade, div[role="main"] .iH, div[role="main"] .acZ, div[role="main"] .gH, div[role="main"] .gK, div[role="main"] .amn'
+    );
+    if (threadBars.length === 0) {
+      return;
+    }
+    syncOutermostBarIcons(
+      threadBars,
+      'button, [role="button"], a[role="button"], a[aria-label], a[data-tooltip], .T-I, .hB, .hE, .hF, .mK, .mL, .mI, .ajz, .ajy, .ams',
+      THREAD_ICON_CFG,
+      (ctrl) => {
+        if (ctrl.closest('.a3s, .editable, [role="textbox"], .M9, .aoP, .b7p, .brg')) {
+          return true;
+        }
+        if (
+          ctrl.classList.contains("T-KT") ||
+          ctrl.classList.contains("T-KT-Jp") ||
+          ctrl.classList.contains("pJ") ||
+          ctrl.closest(".T-KT")
+        ) {
+          return true;
+        }
+        if (ctrl.querySelector('img[src*="emoji"], img[src*="googleusercontent"], img[src*="avatar"]')) {
+          return true;
+        }
+        const label = `${ctrl.getAttribute("aria-label") || ""} ${ctrl.getAttribute("data-tooltip") || ""}`.toLowerCase();
+        if (label.includes("remove reaction") || label.includes("starred")) {
+          return true;
+        }
+        return false;
+      }
+    );
   }
 
   const HASH_TO_FOLDER_CLASS = {
@@ -441,13 +754,18 @@
     "#trash": ".aHS-bnx"
   };
 
-  function hasCssGraphic(styleObj) {
+  function hasCssGraphic(styleObj, isPseudo) {
     if (!styleObj) {
       return false;
     }
     const bgImg = styleObj.backgroundImage;
     const maskImg = styleObj.maskImage || styleObj.webkitMaskImage;
-    return Boolean((bgImg && bgImg !== "none") || (maskImg && maskImg !== "none"));
+    const contentUrl = isPseudo && styleObj.content && styleObj.content.includes("url(");
+    return Boolean(
+      (bgImg && bgImg !== "none" && !bgImg.includes("-gradient(")) ||
+        (maskImg && maskImg !== "none") ||
+        contentUrl
+    );
   }
 
   function syncActiveSidebarItem() {
@@ -465,12 +783,12 @@
     let bestLen = -1;
 
     for (const anchor of nav.querySelectorAll("a[href]")) {
-      let anchorHash = "";
-      try {
-        anchorHash = new URL(anchor.href, globalScope.location.origin).hash.split("?")[0];
-      } catch (_err) {
+      const rawHref = anchor.getAttribute("href") || "";
+      const hashIdx = rawHref.indexOf("#");
+      if (hashIdx === -1) {
         continue;
       }
+      const anchorHash = rawHref.slice(hashIdx).split("?")[0];
       if (!anchorHash) {
         continue;
       }
@@ -507,37 +825,243 @@
         prev.removeAttribute("data-gmc-active-nav");
       }
     }
-    for (const prevIcon of nav.querySelectorAll("[data-gmc-nav-icon]")) {
-      if (!activeRow || !activeRow.contains(prevIcon)) {
-        prevIcon.removeAttribute("data-gmc-nav-icon");
-      }
+
+    if (activeRow) {
+      activeRow.setAttribute("data-gmc-active-nav", "true");
     }
 
-    if (!activeRow) {
+    syncNavFolderIcons(nav);
+  }
+
+  function syncNavFolderIcons(rootNav) {
+    const navs = rootNav ? [rootNav] : Array.from(document.querySelectorAll('div[role="navigation"]'));
+    for (const nav of navs) {
+      const candidates = new Set(
+        nav.querySelectorAll(
+          '[class*="aHS-"] .qj, .qj[class*="aHS-"], .n6 .qj:not([style]), .CL, .H2 [role="button"], .aAv [role="button"]'
+        )
+      );
+      for (const anchor of nav.querySelectorAll("a[href]")) {
+        const rawHref = anchor.getAttribute("href") || "";
+        const hashIdx = rawHref.indexOf("#");
+        if (hashIdx === -1) {
+          continue;
+        }
+        const hashPrefix = rawHref.slice(hashIdx).split("?")[0].split("/")[0];
+        if (!HASH_TO_FOLDER_CLASS[hashPrefix] && hashPrefix !== "#category") {
+          continue;
+        }
+        const row = anchor.closest(".TO, .TN, .aim");
+        if (row) {
+          for (const qj of row.querySelectorAll(".qj:not([style])")) {
+            candidates.add(qj);
+          }
+        }
+      }
+
+      for (const iconEl of candidates) {
+        if (iconEl.classList.contains("p9")) {
+          continue;
+        }
+        const inlineStyle = iconEl.getAttribute("style") || "";
+        if (inlineStyle && /(?:color|background|fill)\s*:/i.test(inlineStyle)) {
+          continue;
+        }
+        const rowEl = iconEl.closest(".aim, .TO, .TN");
+        const rowSig = rowEl ? rowEl.className : "";
+        syncButtonGraphicLayer(iconEl, NAV_ICON_CFG, rowSig);
+      }
+    }
+  }
+
+  function isReddishBadgeColor(bgStr) {
+    if (!bgStr || bgStr === "none" || bgStr === "transparent") {
+      return false;
+    }
+    const m = /^rgba?\(\s*(\d+)\s*[,\s]\s*(\d+)\s*[,\s]\s*(\d+)(?:\s*[,/]\s*([\d.]+))?\s*\)$/i.exec(bgStr);
+    if (!m) {
+      return false;
+    }
+    const r = Number(m[1]);
+    const g = Number(m[2]);
+    const b = Number(m[3]);
+    const a = m[4] === undefined ? 1 : Number(m[4]);
+    return a > 0.5 && r >= 150 && g <= 85 && b <= 85;
+  }
+
+  function ensureNavResizeObserver(targets) {
+    if (typeof globalScope.ResizeObserver !== "function" || !observedNavResizeEls) {
+      return;
+    }
+    if (!navResizeObserver) {
+      navResizeObserver = new globalScope.ResizeObserver(() => {
+        if (navResizeRaf) {
+          return;
+        }
+        navResizeRaf = globalScope.requestAnimationFrame(() => {
+          navResizeRaf = null;
+          syncCollapsedNavState();
+        });
+      });
+    }
+    for (const target of targets) {
+      if (target && !observedNavResizeEls.has(target)) {
+        observedNavResizeEls.add(target);
+        navResizeObserver.observe(target);
+      }
+    }
+  }
+
+  function syncCollapsedNavState() {
+    if (!currentSettings.enabled) {
+      for (const el of document.querySelectorAll("[data-gmc-nav-collapsed]")) {
+        el.removeAttribute("data-gmc-nav-collapsed");
+      }
+      for (const el of document.querySelectorAll("[data-gmc-badge-pill]")) {
+        el.removeAttribute("data-gmc-badge-pill");
+      }
       return;
     }
 
-    activeRow.setAttribute("data-gmc-active-nav", "true");
+    const navRoots = [];
+    const seenRoots = new Set();
+    for (const shell of document.querySelectorAll(".aeN")) {
+      const innerNav = shell.querySelector('div[role="navigation"]');
+      navRoots.push({ shell, nav: innerNav });
+      seenRoots.add(shell);
+      if (innerNav) {
+        seenRoots.add(innerNav);
+      }
+    }
+    for (const nav of document.querySelectorAll('div[role="navigation"]')) {
+      if (seenRoots.has(nav)) {
+        continue;
+      }
+      const shell = nav.closest(".aeN");
+      navRoots.push({ shell, nav });
+      seenRoots.add(nav);
+    }
 
-    // Ensure the active folder icon is legible when Gmail swaps in a dark filled variant.
-    const isSystemFolder = activeRow.matches('[class*="aHS-"]') || activeRow.querySelector('[class*="aHS-"]') !== null;
-    if (isSystemFolder) {
-      for (const qj of activeRow.querySelectorAll(".qj")) {
-        if (qj.dataset.gmcNavSig === qj.className && qj.hasAttribute("data-gmc-nav-icon")) {
+    const observeTargets = [];
+    const activeCollapsedHosts = new Set();
+    const keptPills = new Set();
+    const badgeRoots = [];
+
+    for (const { shell, nav } of navRoots) {
+      if (shell) {
+        observeTargets.push(shell);
+      }
+      if (nav && nav !== shell) {
+        observeTargets.push(nav);
+      }
+      const hasBym = Boolean(
+        (shell && shell.classList.contains("bym")) ||
+        (nav && nav.classList.contains("bym"))
+      );
+      const navRect = nav ? nav.getBoundingClientRect() : null;
+      const shellRect = shell ? shell.getBoundingClientRect() : null;
+      const activeWidth = navRect && navRect.width > 0
+        ? navRect.width
+        : (shellRect && shellRect.width > 0 ? shellRect.width : 0);
+      const isCollapsed = !hasBym && Boolean(
+        (shell && shell.classList.contains("bhZ")) ||
+        (nav && nav.classList.contains("bhZ")) ||
+        (activeWidth > 0 && activeWidth <= 112)
+      );
+
+      if (isCollapsed) {
+        if (shell) {
+          activeCollapsedHosts.add(shell);
+        }
+        if (nav) {
+          activeCollapsedHosts.add(nav);
+        }
+      }
+
+      const scopeRoot = shell || nav;
+      if (scopeRoot && !hasBym) {
+        for (const bsu of scopeRoot.querySelectorAll(".bsU")) {
+          const cs = globalScope.getComputedStyle(bsu);
+          if (cs.display === "none") {
+            continue;
+          }
+          if (isCollapsed || cs.position === "absolute") {
+            if (bsu.getAttribute("data-gmc-badge-pill") !== "true") {
+              bsu.setAttribute("data-gmc-badge-pill", "true");
+            }
+            keptPills.add(bsu);
+          }
+        }
+        if (isCollapsed) {
+          badgeRoots.push(scopeRoot);
+        }
+      }
+    }
+
+    ensureNavResizeObserver(observeTargets);
+
+    for (const prev of document.querySelectorAll("[data-gmc-nav-collapsed]")) {
+      if (!activeCollapsedHosts.has(prev)) {
+        prev.removeAttribute("data-gmc-nav-collapsed");
+      }
+    }
+    for (const host of activeCollapsedHosts) {
+      if (host.getAttribute("data-gmc-nav-collapsed") !== "true") {
+        host.setAttribute("data-gmc-nav-collapsed", "true");
+      }
+    }
+
+    // Fallback for any non-.bsU numeric unread pills in collapsed nav or left app rail (.Xa, .apN)
+    for (const rail of document.querySelectorAll(".Xa, .apN")) {
+      badgeRoots.push(rail);
+    }
+    for (const rootEl of badgeRoots) {
+      const inRail = rootEl.matches(".Xa, .apN");
+      const fallbackSig = `${rootEl.childElementCount}:${rootEl.getElementsByTagName("*").length}`;
+      if (!inRail && rootEl.dataset.gmcBadgeFallbackSig === fallbackSig) {
+        for (const existing of rootEl.querySelectorAll('[data-gmc-badge-pill="true"]:not(.bsU)')) {
+          keptPills.add(existing);
+        }
+        continue;
+      }
+      if (!inRail) {
+        rootEl.dataset.gmcBadgeFallbackSig = fallbackSig;
+      }
+      for (const candidate of rootEl.querySelectorAll("div, span")) {
+        if (
+          candidate.children.length > 0 ||
+          candidate.matches(".bsU") ||
+          candidate.closest(".bsU")
+        ) {
           continue;
         }
-        qj.dataset.gmcNavSig = qj.className;
-        if (hasCssGraphic(globalScope.getComputedStyle(qj, "::before"))) {
-          qj.setAttribute("data-gmc-nav-icon", "before");
-        } else if (hasCssGraphic(globalScope.getComputedStyle(qj, "::after"))) {
-          qj.setAttribute("data-gmc-nav-icon", "after");
-        } else if (hasCssGraphic(globalScope.getComputedStyle(qj))) {
-          qj.setAttribute("data-gmc-nav-icon", "self");
-        } else if (qj.querySelector("svg")) {
-          qj.setAttribute("data-gmc-nav-icon", "svg");
-        } else if (qj.querySelector("img")) {
-          qj.setAttribute("data-gmc-nav-icon", "img");
+        const txt = (candidate.textContent || "").trim();
+        if (!txt || txt.length > 6 || !/^\d[\d,]*\+?$/.test(txt)) {
+          continue;
         }
+        if (candidate.getAttribute("data-gmc-badge-pill") === "true") {
+          keptPills.add(candidate);
+          continue;
+        }
+        const cs = globalScope.getComputedStyle(candidate);
+        const rect = candidate.getBoundingClientRect();
+        if (
+          cs.display !== "none" &&
+          rect.width > 0 &&
+          rect.width <= 48 &&
+          rect.height > 0 &&
+          rect.height <= 32 &&
+          isReddishBadgeColor(cs.backgroundColor)
+        ) {
+          candidate.setAttribute("data-gmc-badge-pill", "true");
+          keptPills.add(candidate);
+        }
+      }
+    }
+
+    for (const prev of document.querySelectorAll("[data-gmc-badge-pill]")) {
+      if (!keptPills.has(prev)) {
+        prev.removeAttribute("data-gmc-badge-pill");
       }
     }
   }
@@ -645,6 +1169,70 @@
           tagGraphicLayer(imp, "data-gmc-imp-icon");
         }
       }
+
+      // 3. Row hover quick-action icons (Archive, Delete, Mark Read/Unread, Snooze).
+      for (const act of main.querySelectorAll("tr.zA .bqY .bqX")) {
+        syncRowActionButton(act, false);
+      }
+    }
+  }
+
+  function clearRowActGlyph(act) {
+    act.removeAttribute("data-gmc-row-act");
+    for (const prev of act.querySelectorAll("[data-gmc-row-act]")) {
+      prev.removeAttribute("data-gmc-row-act");
+    }
+    clearIsolatedGlyph(act, "gmc-bq-glyph");
+  }
+
+  function syncRowActionButton(act, fromHover) {
+    if (!act) {
+      return;
+    }
+    const hasGlyph = act.querySelector(":scope > .gmc-bq-glyph") !== null;
+    const baseChildren = act.childElementCount - (hasGlyph ? 1 : 0);
+    const actSig = `${act.className}|${baseChildren}`;
+    const prevSig = act.dataset.gmcActSig;
+    if (prevSig === actSig || (!fromHover && prevSig === "wait-hover")) {
+      return;
+    }
+
+    // Clear prior glyph/attributes first so getComputedStyle reads Gmail's native icon styles cleanly.
+    clearRowActGlyph(act);
+
+    const rect = act.getBoundingClientRect();
+    let matched = false;
+
+    if (act.querySelector("svg")) {
+      matched = true;
+    } else if (hasCssGraphic(globalScope.getComputedStyle(act, "::before"))) {
+      matched = true;
+    } else if (hasCssGraphic(globalScope.getComputedStyle(act, "::after"))) {
+      act.setAttribute("data-gmc-row-act", "after");
+      matched = true;
+    } else {
+      const selfStyle = globalScope.getComputedStyle(act);
+      if (hasCssGraphic(selfStyle)) {
+        // Isolate background/mask icon into an inner span so filter: invert() never turns act's hover tint into a white blob.
+        isolateSelfGraphic(act, selfStyle, "gmc-bq-glyph", "data-gmc-row-act", "glyph");
+        matched = true;
+      } else {
+        for (const leaf of act.querySelectorAll("img, span, div")) {
+          if (leaf.tagName !== "IMG" && (leaf.children.length > 0 || (leaf.textContent || "").trim() !== "")) {
+            continue;
+          }
+          if (tagGraphicLayer(leaf, "data-gmc-row-act")) {
+            matched = true;
+            break;
+          }
+        }
+      }
+    }
+
+    if (matched || (rect.width > 0 && rect.height > 0)) {
+      act.dataset.gmcActSig = actSig;
+    } else if (!fromHover) {
+      act.dataset.gmcActSig = "wait-hover";
     }
   }
 
@@ -716,16 +1304,74 @@
     anchor.parentElement.insertBefore(btn, anchor);
   }
 
+  function syncHeaderLogo() {
+    const banner = document.querySelector('header[role="banner"]');
+    if (!banner) {
+      return;
+    }
+
+    const nativeImg =
+      banner.querySelector('img[data-gmc-native-logo="true"]') ||
+      banner.querySelector('img[src*="logo_gmail"], a[aria-label="Gmail" i] img, a[title="Gmail" i] img');
+    if (!nativeImg || !nativeImg.parentElement) {
+      return;
+    }
+
+    nativeImg.setAttribute("data-gmc-native-logo", "true");
+    const hostParent = nativeImg.parentElement;
+    hostParent.setAttribute("data-gmc-logo-host", "true");
+
+    const logoId = currentSettings.enabled ? currentSettings.headerLogo || "default" : "default";
+    let customEl = document.getElementById("gmc-custom-logo");
+    if (logoId === "default") {
+      if (customEl) {
+        customEl.removeAttribute("data-gmc-logo-id");
+      }
+      return;
+    }
+
+    if (customEl && banner.contains(customEl) && customEl.dataset.gmcLogoId === logoId) {
+      return;
+    }
+
+    if (!customEl || !banner.contains(customEl)) {
+      if (customEl) {
+        customEl.remove();
+      }
+      customEl = document.createElement("span");
+      customEl.id = "gmc-custom-logo";
+      hostParent.insertBefore(customEl, nativeImg.nextSibling);
+    }
+
+    customEl.dataset.gmcLogoId = logoId;
+    customEl.textContent = "";
+
+    if (typeof GMC.createLogoSvg === "function") {
+      const svg = GMC.createLogoSvg(logoId, document, 28, 22);
+      if (svg) {
+        customEl.appendChild(svg);
+      }
+    }
+    const wordmark = document.createElement("span");
+    wordmark.className = "gmc-logo-wordmark";
+    wordmark.textContent = "Gmail";
+    customEl.appendChild(wordmark);
+  }
+
   function syncAllUiHooks() {
     footerSyncTimer = null;
     syncHeaderButton();
+    syncHeaderLogo();
     syncActiveSidebarItem();
+    syncCollapsedNavState();
     syncRowControls();
     syncToolbarIcons();
     syncFooterElements();
     syncSearchChips();
     syncDynamicPopovers();
     syncCompanionIcons();
+    syncComposeIcons();
+    syncThreadActionIcons();
   }
 
   function scheduleFooterSync() {
@@ -739,26 +1385,59 @@
 
   function initFooterObserver() {
     const startObserve = () => {
+      syncCollapsedNavState();
+      syncNavFolderIcons();
+      syncCompanionIcons();
+      syncComposeIcons();
+      syncThreadActionIcons();
       scheduleFooterSync();
       if (!document.body) {
         return;
       }
       const observer = new MutationObserver((mutations) => {
+        let needsFastComposeSync = false;
+        let needsFastNavSync = false;
         for (const m of mutations) {
           if (m.type === "childList") {
-            const isOnlyModalHost = (nodes) =>
-              nodes.length > 0 && Array.from(nodes).every((n) => n && n.id === "gmc-settings-modal-host");
-            const addedOnlyModal = m.addedNodes.length === 0 || isOnlyModalHost(m.addedNodes);
-            const removedOnlyModal = m.removedNodes.length === 0 || isOnlyModalHost(m.removedNodes);
-            if (addedOnlyModal && removedOnlyModal) {
+            const isOnlyExtensionNode = (nodes) =>
+              nodes.length > 0 &&
+              Array.from(nodes).every(
+                (n) =>
+                  n &&
+                  (n.id === "gmc-settings-modal-host" ||
+                    n.id === "gmc-custom-logo" ||
+                    n.id === "gmc-header-btn" ||
+                    (n.classList &&
+                      (n.classList.contains("gmc-bq-glyph") ||
+                        n.classList.contains("gmc-comp-glyph") ||
+                        n.classList.contains("gmc-compose-glyph") ||
+                        n.classList.contains("gmc-compose-hdr-glyph") ||
+                        n.classList.contains("gmc-thread-glyph") ||
+                        n.classList.contains("gmc-nav-glyph"))))
+              );
+            const addedOnlyExt = m.addedNodes.length === 0 || isOnlyExtensionNode(m.addedNodes);
+            const removedOnlyExt = m.removedNodes.length === 0 || isOnlyExtensionNode(m.removedNodes);
+            if (addedOnlyExt && removedOnlyExt) {
               continue;
+            }
+            for (const added of m.addedNodes) {
+              if (
+                added &&
+                added.nodeType === 1 &&
+                (added.matches(".nH.Hd, [role='dialog'], .M9, .aoP, .ip, .aX, .J-Z, .btC, .dL, .iY, .if, .h7, .ha, .acZ, .ade, .amn") ||
+                  (added.querySelector && added.querySelector(".nH.Hd, .M9, .aoP, .aX, .J-Z, .btC, .h7, .ha, .acZ, .ade, .amn")))
+              ) {
+                needsFastComposeSync = true;
+                break;
+              }
             }
           }
           const target = m.target;
           if (target && target.nodeType === 1) {
             if (
               target.id === "gmc-settings-modal-host" ||
-              (typeof target.closest === "function" && target.closest("#gmc-settings-modal-host"))
+              (typeof target.closest === "function" &&
+                (target.closest("#gmc-settings-modal-host") || target.closest('[contenteditable="true"], [role="textbox"]')))
             ) {
               continue;
             }
@@ -766,6 +1445,21 @@
             if (attr && attr.startsWith("data-gmc-")) {
               continue;
             }
+            if (attr === "class" && target.matches('.aeN, div[role="navigation"], .bhZ, .bym')) {
+              needsFastNavSync = true;
+            }
+          }
+          if (needsFastComposeSync) {
+            globalScope.requestAnimationFrame(() => {
+              syncComposeIcons();
+              syncThreadActionIcons();
+            });
+          }
+          if (needsFastNavSync) {
+            globalScope.requestAnimationFrame(() => {
+              syncCollapsedNavState();
+              syncNavFolderIcons();
+            });
           }
           scheduleFooterSync();
           break;
@@ -784,13 +1478,42 @@
         }
         globalScope.requestAnimationFrame(() => {
           syncActiveSidebarItem();
+          syncCollapsedNavState();
           syncRowControls();
           syncToolbarIcons();
           syncDynamicPopovers();
           syncSearchChips();
+          syncCompanionIcons();
+          syncComposeIcons();
+          syncThreadActionIcons();
         });
-        setTimeout(syncRowControls, 50);
+        setTimeout(() => {
+          syncCollapsedNavState();
+          syncNavFolderIcons();
+          syncRowControls();
+          syncCompanionIcons();
+          syncComposeIcons();
+          syncThreadActionIcons();
+        }, 50);
       }, true);
+      document.body.addEventListener("mouseover", (event) => {
+        const target = event.target;
+        if (!target || typeof target.closest !== "function") {
+          return;
+        }
+        const row = target.closest("tr.zA");
+        if (row) {
+          for (const act of row.querySelectorAll(".bqY .bqX")) {
+            syncRowActionButton(act, true);
+          }
+          return;
+        }
+        if (target.closest(".Hy, .Hm, .aYF, .btC, .aDh, .aX, .J-Z")) {
+          syncComposeIcons();
+        } else if (target.closest(".ha, .ade, .iH, .acZ, .gH, .gK, .amn")) {
+          syncThreadActionIcons();
+        }
+      }, { passive: true });
     };
 
     if (document.readyState === "loading") {
@@ -800,12 +1523,21 @@
     }
     globalScope.addEventListener("load", () => {
       for (const el of document.querySelectorAll(
-        "[data-gmc-footer-bar-scanned], [data-gmc-footer-icons-scanned], [data-gmc-tb-synced], [data-gmc-comp-synced]"
+        "[data-gmc-footer-bar-scanned], [data-gmc-footer-icons-scanned], [data-gmc-tb-synced], [data-gmc-comp-synced], [data-gmc-comp-miss-count], [data-gmc-compose-synced], [data-gmc-compose-miss], [data-gmc-compose-hdr-synced], [data-gmc-compose-hdr-miss], [data-gmc-thread-synced], [data-gmc-thread-miss], [data-gmc-nav-synced], [data-gmc-nav-miss]"
       )) {
         el.removeAttribute("data-gmc-footer-bar-scanned");
         el.removeAttribute("data-gmc-footer-icons-scanned");
         el.removeAttribute("data-gmc-tb-synced");
         el.removeAttribute("data-gmc-comp-synced");
+        el.removeAttribute("data-gmc-comp-miss-count");
+        el.removeAttribute("data-gmc-compose-synced");
+        el.removeAttribute("data-gmc-compose-miss");
+        el.removeAttribute("data-gmc-compose-hdr-synced");
+        el.removeAttribute("data-gmc-compose-hdr-miss");
+        el.removeAttribute("data-gmc-thread-synced");
+        el.removeAttribute("data-gmc-thread-miss");
+        el.removeAttribute("data-gmc-nav-synced");
+        el.removeAttribute("data-gmc-nav-miss");
       }
       scheduleFooterSync();
     }, { once: true });
@@ -833,75 +1565,163 @@
     }
   }
 
-  function applySettingsToRoot(rawSettings) {
+  function setRootAttr(root, name, val) {
+    if (appliedRootAttrs[name] !== val) {
+      appliedRootAttrs[name] = val;
+      root.setAttribute(name, val);
+    }
+  }
+
+  function removeRootAttr(root, name) {
+    if (name in appliedRootAttrs || root.hasAttribute(name)) {
+      delete appliedRootAttrs[name];
+      root.removeAttribute(name);
+    }
+  }
+
+  function setRootVar(root, prop, val) {
+    if (appliedRootVars[prop] !== val) {
+      appliedRootVars[prop] = val;
+      root.style.setProperty(prop, val);
+    }
+  }
+
+  function applySettingsToRoot(rawSettings, skipSanitize) {
     const root = document.documentElement;
     if (!root) {
       return;
     }
 
-    const settings = GMC.sanitizeSettings(rawSettings);
+    const settings = skipSanitize ? rawSettings : GMC.sanitizeSettings(rawSettings);
     currentSettings = settings;
-    writeCachedSettings(settings);
-    root.setAttribute("data-gmc-show-header-btn", settings.showHeaderButton ? "true" : "false");
+    setRootAttr(root, "data-gmc-show-header-btn", settings.showHeaderButton ? "true" : "false");
 
     if (!settings.enabled) {
-      root.setAttribute("data-gmc-enabled", "false");
-      root.removeAttribute("data-gmc-scheme");
-      root.removeAttribute("data-gmc-sidebar-scheme");
-      root.removeAttribute("data-gmc-header-scheme");
-      root.removeAttribute("data-gmc-email-mode");
-      root.removeAttribute("data-gmc-has-gap");
-      root.style.removeProperty("color-scheme");
-      for (const prop of Object.keys(GMC.computeThemeTokens(settings).vars)) {
-        root.style.removeProperty(prop);
+      setRootAttr(root, "data-gmc-enabled", "false");
+      if (appliedRootEnabled !== false) {
+        const attrsToClear = [
+          "data-gmc-header-logo",
+          "data-gmc-scheme",
+          "data-gmc-sidebar-scheme",
+          "data-gmc-header-scheme",
+          "data-gmc-accent-scheme",
+          "data-gmc-email-mode",
+          "data-gmc-has-gap",
+          "data-gmc-sidebar-font-scaled",
+          "data-gmc-sidebar-icon-scaled",
+          "data-gmc-sidebar-count-scaled",
+          "data-gmc-unread-stripe",
+          "data-gmc-unread-dot",
+          "data-gmc-unread-time",
+          "data-gmc-unread-border"
+        ];
+        for (const attrName of attrsToClear) {
+          removeRootAttr(root, attrName);
+        }
+        root.style.removeProperty("color-scheme");
+        for (const prop of Object.keys(appliedRootVars)) {
+          root.style.removeProperty(prop);
+          delete appliedRootVars[prop];
+        }
+      }
+      const enabledChanged = appliedRootEnabled !== false;
+      const logoChanged = enabledChanged || appliedRootLogoId !== "default";
+      appliedRootEnabled = false;
+      appliedRootLogoId = "default";
+      if (logoChanged && document.body) {
+        syncHeaderLogo();
+      }
+      if (enabledChanged && document.body) {
+        syncCollapsedNavState();
       }
       return;
     }
 
     const tokens = GMC.computeThemeTokens(settings);
-    root.setAttribute("data-gmc-enabled", "true");
-    root.setAttribute("data-gmc-scheme", tokens.isDark ? "dark" : "light");
-    root.setAttribute("data-gmc-sidebar-scheme", tokens.sidebarIsDark ? "dark" : "light");
-    root.setAttribute("data-gmc-header-scheme", tokens.headerIsDark ? "dark" : "light");
-    root.setAttribute("data-gmc-email-mode", settings.emailBodyMode);
-    root.setAttribute("data-gmc-has-gap", tokens.hasEmailGap ? "true" : "false");
-    root.style.setProperty("color-scheme", tokens.isDark ? "dark" : "light");
+    const scheme = tokens.isDark ? "dark" : "light";
+    setRootAttr(root, "data-gmc-enabled", "true");
+    setRootAttr(root, "data-gmc-header-logo", settings.headerLogo);
+    setRootAttr(root, "data-gmc-scheme", scheme);
+    setRootAttr(root, "data-gmc-sidebar-scheme", tokens.sidebarIsDark ? "dark" : "light");
+    setRootAttr(root, "data-gmc-header-scheme", tokens.headerIsDark ? "dark" : "light");
+    setRootAttr(root, "data-gmc-accent-scheme", tokens.accentIsDark ? "dark" : "light");
+    setRootAttr(root, "data-gmc-email-mode", settings.emailBodyMode);
+    setRootAttr(root, "data-gmc-has-gap", tokens.hasEmailGap ? "true" : "false");
+    setRootAttr(root, "data-gmc-sidebar-font-scaled", tokens.hasSidebarFontScale ? "true" : "false");
+    setRootAttr(root, "data-gmc-sidebar-icon-scaled", tokens.hasSidebarIconScale ? "true" : "false");
+    setRootAttr(root, "data-gmc-sidebar-count-scaled", tokens.hasSidebarCountScale ? "true" : "false");
+    setRootAttr(root, "data-gmc-unread-stripe", tokens.hasUnreadStripe ? "true" : "false");
+    setRootAttr(root, "data-gmc-unread-dot", tokens.hasUnreadDot ? "true" : "false");
+    setRootAttr(root, "data-gmc-unread-time", tokens.unreadTimeMode);
+    setRootAttr(root, "data-gmc-unread-border", tokens.hasUnreadBorder ? "true" : "false");
+
+    if (appliedRootVars["__color-scheme"] !== scheme) {
+      appliedRootVars["__color-scheme"] = scheme;
+      root.style.setProperty("color-scheme", scheme);
+    }
 
     for (const [prop, val] of Object.entries(tokens.vars)) {
-      root.style.setProperty(prop, val);
+      setRootVar(root, prop, val);
     }
+
+    const enabledChanged = appliedRootEnabled !== true;
+    const logoChanged = enabledChanged || appliedRootLogoId !== settings.headerLogo;
+    appliedRootEnabled = true;
+    appliedRootLogoId = settings.headerLogo;
+    if (logoChanged && document.body) {
+      syncHeaderLogo();
+    }
+    if (enabledChanged && document.body) {
+      syncCollapsedNavState();
+    }
+  }
+
+  function flushPendingSave() {
+    if (!pendingSaveSettings) {
+      return;
+    }
+    const clean = pendingSaveSettings;
+    pendingSaveSettings = null;
+    if (saveTimer) {
+      clearTimeout(saveTimer);
+      saveTimer = null;
+    }
+    writeCachedSettings(clean);
+    lastLocalSerialized = JSON.stringify(clean);
+    browser.storage.local.set({ [GMC.STORAGE_KEY]: clean }).catch(() => {});
   }
 
   function persistSettings(settings, immediate) {
     const clean = GMC.sanitizeSettings(settings);
-    applySettingsToRoot(clean);
+    applySettingsToRoot(clean, true);
 
+    pendingSaveSettings = clean;
     if (saveTimer) {
       clearTimeout(saveTimer);
       saveTimer = null;
     }
 
     if (immediate) {
-      browser.storage.local.set({ [GMC.STORAGE_KEY]: clean }).catch(() => {});
+      flushPendingSave();
       return;
     }
 
-    saveTimer = setTimeout(() => {
-      saveTimer = null;
-      browser.storage.local.set({ [GMC.STORAGE_KEY]: clean }).catch(() => {});
-    }, 80);
+    saveTimer = setTimeout(flushPendingSave, 80);
   }
+
+  globalScope.addEventListener("pagehide", flushPendingSave);
 
   // Apply cached settings immediately at document_start to minimize FOUC.
   const cached = readCachedSettings();
-  applySettingsToRoot(cached || GMC.DEFAULT_SETTINGS);
+  applySettingsToRoot(cached || GMC.DEFAULT_SETTINGS, true);
 
   async function loadFromStorage() {
     try {
       const result = await browser.storage.local.get(GMC.STORAGE_KEY);
       const stored = result ? result[GMC.STORAGE_KEY] : null;
-      const next = stored || GMC.DEFAULT_SETTINGS;
-      applySettingsToRoot(next);
+      const next = GMC.sanitizeSettings(stored || GMC.DEFAULT_SETTINGS);
+      writeCachedSettings(next);
+      applySettingsToRoot(next, true);
       if (GMC.modal) {
         GMC.modal.sync(next);
       }
@@ -917,8 +1737,15 @@
     if (areaName !== "local" || !changes[GMC.STORAGE_KEY]) {
       return;
     }
-    const next = changes[GMC.STORAGE_KEY].newValue || GMC.DEFAULT_SETTINGS;
-    applySettingsToRoot(next);
+    if (saveTimer !== null || pendingSaveSettings !== null) {
+      return;
+    }
+    const next = GMC.sanitizeSettings(changes[GMC.STORAGE_KEY].newValue || GMC.DEFAULT_SETTINGS);
+    if (JSON.stringify(next) === lastLocalSerialized) {
+      return;
+    }
+    writeCachedSettings(next);
+    applySettingsToRoot(next, true);
     if (GMC.modal) {
       GMC.modal.sync(next);
     }

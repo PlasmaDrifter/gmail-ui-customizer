@@ -1,6 +1,6 @@
 # Gmail UI Customizer
 
-Firefox Manifest V3 WebExtension for customizing Gmail's visual theme, surface darkness or light colors, email body styling, GUI line color and thickness, row spacing, and corner roundness directly inside Gmail with live updates.
+Firefox Manifest V3 WebExtension for customizing Gmail's visual theme, surface darkness or light colors, email body styling, unread email highlights, sidebar icon sizing and tinting, GUI line color and thickness, row spacing, header lockup logo, and corner roundness directly inside Gmail with live updates.
 
 **[Install from Firefox Add-ons (AMO)](https://addons.mozilla.org/en-US/firefox/addon/gmail-ui-customizer/)**
 
@@ -29,10 +29,13 @@ Firefox Manifest V3 WebExtension for customizing Gmail's visual theme, surface d
 
 - **Built-In Presets & Shade Slider**: Switch between *Charcoal Dark*, *Midnight OLED*, *Soft Slate*, *Warm Charcoal*, *Omarchy*, and *Soft Sage* (light), then shift surface lightness smoothly from `-25%` to `+25%`.
 - **Email Body Styling Modes**: Choose between *Theme Colors* (apply your palette to message backgrounds, text, links, quotes, and code blocks), *Adaptive Invert* (darkens bright HTML emails while keeping embedded media colors intact), or *Original*.
-- **Custom Color Pickers & Contrast Helper**: Customize *Outer Canvas*, *Sidebar*, *Top Header*, *Row Surface*, *Email Body*, *Unread Row*, *Hover Row*, *Accent*, *Primary Text*, *Muted Text*, and *Sidebar Text*, or click **Auto Text** for automatic contrast matching.
-- **GUI Line Customization**: Control border and divider color, opacity (`0%` to `100%`), and line thickness (`0 px` to `4 px`) without double lines in the email list or reading pane.
+- **Unread Email Highlights Tab**: Dedicated tab with live preview for custom unread accent override, left accent stripe (`0 px` to `6 px`), unread dot indicator, highlighted row border, background intensity boost (`0%` to `40%`), and timestamp styles (*Standard*, *Accent Time*, *Time Pill*, *NEW Tag*).
+- **Custom Colors & Auto Contrast**: Customize *Outer Canvas*, *Sidebar*, *Top Header*, *Row Surface*, *Email Body*, *Unread Row*, *Hover Row*, *Accent*, *Primary Text*, *Muted Text*, *Sidebar Text*, and *Sidebar Icons*, or click **Auto Text** for automatic contrast matching.
+- **Sidebar Scaling & Collapsed Rail Polish**: Independently scale *Sidebar Text* (`85%`–`150%`), *Sidebar Icons* (`85%`–`150%`), and *Inbox Counts* (`85%`–`175%`), with uniform high-contrast folder icons and theme-accent unread badges in the collapsed sidebar rail.
+- **Selectable Gmail Header Logos**: Choose from six theme-adaptive header logos (*Default*, *Folded M*, *Wireframe*, *Paper Plane*, *Dual-Tone*, *Terminal*).
+- **GUI Line Customization**: Control border and divider color, opacity (`0%` to `100%`), and line thickness (`0 px` to `4 px`) without double lines across the inbox list, compose windows, inline replies, and reading pane.
 - **Roundness & Spacing Controls**: Adjust corner roundness (`0 px` to `24 px`), gap between email rows (`0 px` to `18 px`), vertical row padding (`2 px` to `18 px`), and text scale (`85%` to `125%`) live without reloading Gmail.
-- **Centered Draggable Modal**: Opens over Gmail without dimming the page behind it so edits preview immediately; accessible from the Firefox toolbar icon or an optional top-bar shortcut next to Gmail's Settings gear.
+- **Centered Draggable Modal**: Two-tab, fixed-height modal that opens over Gmail without dimming the page behind it; accessible from the Firefox toolbar icon or an optional top-bar shortcut next to Gmail's Settings gear.
 - **Backup & Restore**: Export and import custom theme configurations as JSON files, or toggle customization on/off anytime.
 
 ---

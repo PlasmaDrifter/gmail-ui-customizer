@@ -14,6 +14,7 @@
       textPrimary: "#e6e9ef",
       textMuted: "#9aa3b2",
       sidebarText: "#dce2ec",
+      sidebarIconColor: "#dce2ec",
       accentColor: "#6ea8fe",
       lineColor: "#383f4c",
       lineOpacity: 0.75,
@@ -32,6 +33,7 @@
       textPrimary: "#eceff4",
       textMuted: "#8d96a6",
       sidebarText: "#dfe5ef",
+      sidebarIconColor: "#dfe5ef",
       accentColor: "#7aa2f7",
       lineColor: "#2a303c",
       lineOpacity: 0.8,
@@ -50,6 +52,7 @@
       textPrimary: "#eceff4",
       textMuted: "#adb6c6",
       sidebarText: "#e2e7f0",
+      sidebarIconColor: "#e2e7f0",
       accentColor: "#88c0d0",
       lineColor: "#4c566a",
       lineOpacity: 0.7,
@@ -68,6 +71,7 @@
       textPrimary: "#efeae4",
       textMuted: "#aba095",
       sidebarText: "#e7e0d8",
+      sidebarIconColor: "#e7e0d8",
       accentColor: "#e0a96d",
       lineColor: "#453b33",
       lineOpacity: 0.75,
@@ -86,6 +90,7 @@
       textPrimary: "#ffcead",
       textMuted: "#b49382",
       sidebarText: "#ffcead",
+      sidebarIconColor: "#ffcead",
       accentColor: "#7d82d9",
       lineColor: "#6d7db6",
       lineOpacity: 0.55,
@@ -104,6 +109,7 @@
       textPrimary: "#1b2820",
       textMuted: "#586d60",
       sidebarText: "#1f2e25",
+      sidebarIconColor: "#1f2e25",
       accentColor: "#2b7a5b",
       lineColor: "#b5c9bc",
       lineOpacity: 0.85,
@@ -112,9 +118,26 @@
     }
   };
 
+  const HEADER_LOGOS = [
+    { id: "default", label: "Default" },
+    { id: "folded", label: "Folded M" },
+    { id: "wireframe", label: "Wireframe" },
+    { id: "plane", label: "Paper Plane" },
+    { id: "dualtone", label: "Dual-Tone" },
+    { id: "terminal", label: "Terminal" }
+  ];
+
+  const UNREAD_TIME_MODES = [
+    { id: "none", label: "Standard" },
+    { id: "accent", label: "Accent Time" },
+    { id: "pill", label: "Time Pill" },
+    { id: "new_badge", label: "NEW Tag" }
+  ];
+
   const DEFAULT_SETTINGS = {
     enabled: true,
     showHeaderButton: true,
+    headerLogo: "default",
     preset: "charcoal",
     emailBodyMode: "theme", // "theme" | "invert" | "native"
     shadeOffset: 0,         // -25 to +25 lightness shift applied to surfaces
@@ -128,6 +151,7 @@
     textPrimary: PRESETS.charcoal.textPrimary,
     textMuted: PRESETS.charcoal.textMuted,
     sidebarText: PRESETS.charcoal.sidebarText,
+    sidebarIconColor: PRESETS.charcoal.sidebarText,
     accentColor: PRESETS.charcoal.accentColor,
     lineColor: PRESETS.charcoal.lineColor,
     lineOpacity: PRESETS.charcoal.lineOpacity,
@@ -135,7 +159,17 @@
     cornerRadius: 12,       // 0 to 24 px
     emailGap: 0,            // 0 to 18 px
     rowPaddingY: 8,         // 2 to 18 px
-    fontScale: 100          // 85 to 125 %
+    fontScale: 100,         // 85 to 125 %
+    sidebarFontScale: 100,  // 85 to 150 %
+    sidebarIconScale: 100,  // 85 to 150 %
+    sidebarCountScale: 100, // 85 to 175 %
+    unreadUseAccentColor: true,
+    unreadAccentColor: PRESETS.charcoal.accentColor,
+    unreadStripeWidth: 0,   // 0 to 6 px
+    unreadDot: false,
+    unreadTimeMode: "none", // "none" | "accent" | "pill" | "new_badge"
+    unreadBorderBoost: false,
+    unreadBgBoost: 0        // 0 to 40 %
   };
 
   function clamp(value, min, max) {
@@ -269,9 +303,124 @@
     );
   }
 
+  const cssFilterCache = new Map();
+  const evalCssFilterRgb = (f) => {
+    let r = 0;
+    let g = 0;
+    let b = 0;
+    const mul = (m) => {
+      const nr = clamp(r * m[0] + g * m[1] + b * m[2], 0, 255);
+      const ng = clamp(r * m[3] + g * m[4] + b * m[5], 0, 255);
+      const nb = clamp(r * m[6] + g * m[7] + b * m[8], 0, 255);
+      r = nr;
+      g = ng;
+      b = nb;
+    };
+    const inv = f[0] / 100;
+    r = (1 - inv) * r + inv * (255 - r);
+    g = (1 - inv) * g + inv * (255 - g);
+    b = (1 - inv) * b + inv * (255 - b);
+    const sep = f[1] / 100;
+    mul([
+      0.393 + 0.607 * (1 - sep), 0.769 - 0.769 * (1 - sep), 0.189 - 0.189 * (1 - sep),
+      0.349 - 0.349 * (1 - sep), 0.686 + 0.314 * (1 - sep), 0.168 - 0.168 * (1 - sep),
+      0.272 - 0.272 * (1 - sep), 0.534 - 0.534 * (1 - sep), 0.131 + 0.869 * (1 - sep)
+    ]);
+    const sat = f[2] / 100;
+    mul([
+      0.213 + 0.787 * sat, 0.715 - 0.715 * sat, 0.072 - 0.072 * sat,
+      0.213 - 0.213 * sat, 0.715 + 0.285 * sat, 0.072 - 0.072 * sat,
+      0.213 - 0.213 * sat, 0.715 - 0.715 * sat, 0.072 + 0.928 * sat
+    ]);
+    const rad = (f[3] * Math.PI) / 180;
+    const cos = Math.cos(rad);
+    const sin = Math.sin(rad);
+    mul([
+      0.213 + cos * 0.787 - sin * 0.213, 0.715 - cos * 0.715 - sin * 0.715, 0.072 - cos * 0.072 + sin * 0.928,
+      0.213 - cos * 0.213 + sin * 0.143, 0.715 + cos * 0.285 + sin * 0.140, 0.072 - cos * 0.072 - sin * 0.283,
+      0.213 - cos * 0.213 - sin * 0.787, 0.715 - cos * 0.715 + sin * 0.715, 0.072 + cos * 0.928 + sin * 0.072
+    ]);
+    const br = f[4] / 100;
+    r = clamp(r * br, 0, 255);
+    g = clamp(g * br, 0, 255);
+    b = clamp(b * br, 0, 255);
+    const ct = f[5] / 100;
+    return [
+      clamp((r - 127.5) * ct + 127.5, 0, 255),
+      clamp((g - 127.5) * ct + 127.5, 0, 255),
+      clamp((b - 127.5) * ct + 127.5, 0, 255)
+    ];
+  };
+
+  /**
+   * Converts an sRGB hex color into a CSS filter chain that normalizes monochrome
+   * source icons to pure black and tints them to match the target color uniformly.
+   */
+  function hexToCssFilter(hex) {
+    const clean = normalizeHex(hex, "#e2e7f0");
+    if (cssFilterCache.has(clean)) {
+      return cssFilterCache.get(clean);
+    }
+    if (cssFilterCache.size >= 64) {
+      cssFilterCache.clear();
+    }
+    const { r: tr, g: tg, b: tb } = hexToRgb(clean);
+    if (Math.max(tr, tg, tb) - Math.min(tr, tg, tb) <= 2) {
+      const pct = Math.round(((tr + tg + tb) / 3 / 255) * 100);
+      const res = `brightness(0) invert(${pct}%)`;
+      cssFilterCache.set(clean, res);
+      return res;
+    }
+    const loss = (f) => {
+      const [r, g, b] = evalCssFilterRgb(f);
+      return Math.abs(r - tr) + Math.abs(g - tg) + Math.abs(b - tb);
+    };
+    let best = [50, 100, 500, 0, 100, 100];
+    let bestLoss = Infinity;
+    for (let h = 0; h < 360; h += 30) {
+      for (const inv of [15, 50, 85]) {
+        for (const sat of [100, 800, 2500]) {
+          const cand = [inv, 100, sat, h, 100, 100];
+          const l = loss(cand);
+          if (l < bestLoss) {
+            bestLoss = l;
+            best = cand;
+          }
+        }
+      }
+    }
+    let cur = best.slice();
+    let curLoss = bestLoss;
+    const steps = [25, 25, 450, 30, 35, 25];
+    for (let round = 0; round < 14; round++) {
+      for (let i = 0; i < 6; i++) {
+        for (const dir of [-1, 1]) {
+          const next = cur.slice();
+          next[i] += dir * steps[i];
+          if (i <= 1) next[i] = clamp(next[i], 0, 100);
+          else if (i === 3) next[i] = ((next[i] % 360) + 360) % 360;
+          else next[i] = clamp(next[i], 0, 4500);
+          const nl = loss(next);
+          if (nl < curLoss) {
+            cur = next;
+            curLoss = nl;
+          }
+        }
+      }
+      for (let i = 0; i < 6; i++) {
+        steps[i] *= 0.6;
+      }
+    }
+    const res = `brightness(0) saturate(100%) invert(${cur[0].toFixed(1)}%) sepia(${cur[1].toFixed(1)}%) saturate(${cur[2].toFixed(1)}%) hue-rotate(${cur[3].toFixed(1)}deg) brightness(${cur[4].toFixed(1)}%) contrast(${cur[5].toFixed(1)}%)`;
+    cssFilterCache.set(clean, res);
+    return res;
+  }
+
   function sanitizeSettings(raw) {
     const src = raw && typeof raw === "object" ? raw : {};
     const validModes = new Set(["theme", "invert", "native"]);
+    const validLogos = new Set(HEADER_LOGOS.map((item) => item.id));
+    const validUnreadTimes = new Set(UNREAD_TIME_MODES.map((item) => item.id));
     let presetName = DEFAULT_SETTINGS.preset;
     if (typeof src.preset === "string") {
       presetName =
@@ -279,9 +428,12 @@
           ? src.preset
           : "custom";
     }
+    const sidebarText = normalizeHex(src.sidebarText, DEFAULT_SETTINGS.sidebarText);
+    const sidebarIconColor = normalizeHex(src.sidebarIconColor, sidebarText);
     return {
       enabled: typeof src.enabled === "boolean" ? src.enabled : DEFAULT_SETTINGS.enabled,
       showHeaderButton: typeof src.showHeaderButton === "boolean" ? src.showHeaderButton : DEFAULT_SETTINGS.showHeaderButton,
+      headerLogo: validLogos.has(src.headerLogo) ? src.headerLogo : DEFAULT_SETTINGS.headerLogo,
       preset: presetName,
       emailBodyMode: validModes.has(src.emailBodyMode) ? src.emailBodyMode : DEFAULT_SETTINGS.emailBodyMode,
       shadeOffset: clamp(Number.isFinite(Number(src.shadeOffset)) ? Number(src.shadeOffset) : DEFAULT_SETTINGS.shadeOffset, -25, 25),
@@ -294,7 +446,8 @@
       bgHover: normalizeHex(src.bgHover, DEFAULT_SETTINGS.bgHover),
       textPrimary: normalizeHex(src.textPrimary, DEFAULT_SETTINGS.textPrimary),
       textMuted: normalizeHex(src.textMuted, DEFAULT_SETTINGS.textMuted),
-      sidebarText: normalizeHex(src.sidebarText, DEFAULT_SETTINGS.sidebarText),
+      sidebarText,
+      sidebarIconColor,
       accentColor: normalizeHex(src.accentColor, DEFAULT_SETTINGS.accentColor),
       lineColor: normalizeHex(src.lineColor, DEFAULT_SETTINGS.lineColor),
       lineOpacity: clamp(Number.isFinite(Number(src.lineOpacity)) ? Number(src.lineOpacity) : DEFAULT_SETTINGS.lineOpacity, 0, 1),
@@ -302,7 +455,41 @@
       cornerRadius: clamp(Number.isFinite(Number(src.cornerRadius)) ? Number(src.cornerRadius) : DEFAULT_SETTINGS.cornerRadius, 0, 24),
       emailGap: clamp(Number.isFinite(Number(src.emailGap)) ? Number(src.emailGap) : DEFAULT_SETTINGS.emailGap, 0, 18),
       rowPaddingY: clamp(Number.isFinite(Number(src.rowPaddingY)) ? Number(src.rowPaddingY) : DEFAULT_SETTINGS.rowPaddingY, 2, 18),
-      fontScale: clamp(Number.isFinite(Number(src.fontScale)) ? Number(src.fontScale) : DEFAULT_SETTINGS.fontScale, 85, 125)
+      fontScale: clamp(Number.isFinite(Number(src.fontScale)) ? Number(src.fontScale) : DEFAULT_SETTINGS.fontScale, 85, 125),
+      sidebarFontScale: clamp(
+        Number.isFinite(Number(src.sidebarFontScale)) ? Number(src.sidebarFontScale) : DEFAULT_SETTINGS.sidebarFontScale,
+        85,
+        150
+      ),
+      sidebarIconScale: clamp(
+        Number.isFinite(Number(src.sidebarIconScale)) ? Number(src.sidebarIconScale) : DEFAULT_SETTINGS.sidebarIconScale,
+        85,
+        150
+      ),
+      sidebarCountScale: clamp(
+        Number.isFinite(Number(src.sidebarCountScale)) ? Number(src.sidebarCountScale) : DEFAULT_SETTINGS.sidebarCountScale,
+        85,
+        175
+      ),
+      unreadUseAccentColor: typeof src.unreadUseAccentColor === "boolean"
+        ? src.unreadUseAccentColor
+        : DEFAULT_SETTINGS.unreadUseAccentColor,
+      unreadAccentColor: normalizeHex(src.unreadAccentColor, DEFAULT_SETTINGS.unreadAccentColor),
+      unreadStripeWidth: clamp(
+        Number.isFinite(Number(src.unreadStripeWidth)) ? Number(src.unreadStripeWidth) : DEFAULT_SETTINGS.unreadStripeWidth,
+        0,
+        6
+      ),
+      unreadDot: typeof src.unreadDot === "boolean" ? src.unreadDot : DEFAULT_SETTINGS.unreadDot,
+      unreadTimeMode: validUnreadTimes.has(src.unreadTimeMode) ? src.unreadTimeMode : DEFAULT_SETTINGS.unreadTimeMode,
+      unreadBorderBoost: typeof src.unreadBorderBoost === "boolean"
+        ? src.unreadBorderBoost
+        : DEFAULT_SETTINGS.unreadBorderBoost,
+      unreadBgBoost: clamp(
+        Number.isFinite(Number(src.unreadBgBoost)) ? Number(src.unreadBgBoost) : DEFAULT_SETTINGS.unreadBgBoost,
+        0,
+        40
+      )
     };
   }
 
@@ -322,12 +509,12 @@
     const isDark = getLuminance(surface) < 0.42;
     const sidebarIsDark = getLuminance(sidebar) < 0.42;
     const headerIsDark = getLuminance(header) < 0.42;
+    const ACCENT_DARK_LUM_THRESHOLD = 0.19;
+    const accentIsDark = getLuminance(s.accentColor) <= ACCENT_DARK_LUM_THRESHOLD;
+    const contrastInkFor = (bgHex) => (getLuminance(bgHex) > ACCENT_DARK_LUM_THRESHOLD ? "#101216" : "#ffffff");
     const headerText = headerIsDark === isDark
       ? s.textPrimary
       : (headerIsDark ? "#e6e9ef" : "#1f2328");
-    const headerMuted = headerIsDark === isDark
-      ? s.textMuted
-      : (headerIsDark ? "#9aa3b2" : "#59636e");
     const activePill = sidebarIsDark
       ? mixHex(sidebar, s.accentColor, 0.28)
       : mixHex(sidebar, s.accentColor, 0.22);
@@ -346,18 +533,33 @@
     const radiusSm = Math.round(radius * 0.65);
     const radiusLg = Math.round(radius * 1.25);
 
+    const unreadAccent = s.unreadUseAccentColor ? s.accentColor : s.unreadAccentColor;
+    const unreadBg = s.unreadBgBoost > 0 ? mixHex(unread, unreadAccent, s.unreadBgBoost / 100) : unread;
+    const unreadBorder = mixHex(s.lineColor, unreadAccent, 0.72);
+    const unreadTimePill = isDark
+      ? mixHex(unreadBg, unreadAccent, 0.28)
+      : mixHex(unreadBg, unreadAccent, 0.2);
+
     return {
       isDark,
       sidebarIsDark,
       headerIsDark,
+      accentIsDark,
       hasEmailGap: s.emailGap > 0,
+      hasSidebarFontScale: s.sidebarFontScale !== 100,
+      hasSidebarIconScale: s.sidebarIconScale !== 100,
+      hasSidebarCountScale: s.sidebarCountScale !== 100,
+      hasUnreadStripe: s.unreadStripeWidth > 0,
+      hasUnreadDot: s.unreadDot,
+      unreadTimeMode: s.unreadTimeMode,
+      hasUnreadBorder: s.unreadBorderBoost,
       vars: {
         "--gmc-bg-canvas": canvas,
         "--gmc-bg-sidebar": sidebar,
         "--gmc-bg-header": header,
         "--gmc-bg-surface": surface,
         "--gmc-bg-email": emailBody,
-        "--gmc-bg-unread": unread,
+        "--gmc-bg-unread": unreadBg,
         "--gmc-bg-hover": hover,
         "--gmc-bg-selected": selectedRow,
         "--gmc-bg-pill": activePill,
@@ -366,10 +568,17 @@
         "--gmc-text-primary": s.textPrimary,
         "--gmc-text-muted": s.textMuted,
         "--gmc-header-text": headerText,
-        "--gmc-header-muted": headerMuted,
         "--gmc-sidebar-text": s.sidebarText,
+        "--gmc-sidebar-icon-color": s.sidebarIconColor,
+        "--gmc-sidebar-icon-filter": hexToCssFilter(s.sidebarIconColor),
+        "--gmc-sidebar-icon-scale": (s.sidebarIconScale / 100).toFixed(3),
         "--gmc-accent": s.accentColor,
-        "--gmc-accent-text": getLuminance(s.accentColor) > 0.45 ? "#101216" : "#ffffff",
+        "--gmc-accent-text": contrastInkFor(s.accentColor),
+        "--gmc-unread-accent": unreadAccent,
+        "--gmc-unread-accent-text": contrastInkFor(unreadAccent),
+        "--gmc-unread-stripe-width": `${s.unreadStripeWidth}px`,
+        "--gmc-unread-border": unreadBorder,
+        "--gmc-unread-time-pill": unreadTimePill,
         "--gmc-line-color": lineRgba,
         "--gmc-line-width": `${s.lineWidth}px`,
         "--gmc-radius": `${radius}px`,
@@ -377,19 +586,165 @@
         "--gmc-radius-lg": `${radiusLg}px`,
         "--gmc-email-gap": `${s.emailGap}px`,
         "--gmc-row-py": `${s.rowPaddingY}px`,
-        "--gmc-font-scale": `${s.fontScale}%`
+        "--gmc-font-scale": `${s.fontScale}%`,
+        "--gmc-sidebar-font-size": `${((14 * s.sidebarFontScale) / 100).toFixed(2)}px`,
+        "--gmc-sidebar-count-size": `${((12 * s.sidebarCountScale) / 100).toFixed(2)}px`
       }
     };
   }
 
+  function addSvgNode(doc, tag, attrs) {
+    const el = doc.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const [key, val] of Object.entries(attrs)) {
+      el.setAttribute(key, String(val));
+    }
+    return el;
+  }
+
+  /**
+   * Builds a clean 2D vector SVG icon for one of the selectable header logo styles.
+   */
+  function createLogoSvg(logoId, doc = globalScope.document, width = 28, height = 22) {
+    if (!doc || !logoId || logoId === "default") {
+      return null;
+    }
+    const svg = addSvgNode(doc, "svg", {
+      viewBox: "0 0 36 28",
+      width,
+      height,
+      "aria-hidden": "true",
+      class: "gmc-logo-svg"
+    });
+
+    if (logoId === "folded") {
+      const parts = [
+        { d: "M3 7.5v14.5a2 2 0 0 0 2 2h4.5V12.2L3 7.5z", fill: "#4285f4" },
+        { d: "M33 7.5v14.5a2 2 0 0 1-2 2h-4.5V12.2L33 7.5z", fill: "#34a853" },
+        { d: "M9.5 12.2L18 18.6l8.5-6.4V5.2L18 11.6 9.5 5.2v7z", fill: "#ea4335" },
+        { d: "M3 7.5C3 5.57 4.57 4 6.5 4h1l2 1.2v7L3 7.5z", fill: "#c5221f" },
+        { d: "M33 7.5C33 5.57 31.43 4 29.5 4h-1l-2 1.2v7L33 7.5z", fill: "#fbbc04" }
+      ];
+      for (const part of parts) {
+        svg.appendChild(addSvgNode(doc, "path", part));
+      }
+      return svg;
+    }
+
+    if (logoId === "wireframe") {
+      svg.appendChild(
+        addSvgNode(doc, "rect", {
+          x: "2.5",
+          y: "3.5",
+          width: "31",
+          height: "21",
+          rx: "5.5",
+          fill: "none",
+          "stroke-width": "2.4",
+          class: "gmc-stroke-accent"
+        })
+      );
+      svg.appendChild(
+        addSvgNode(doc, "path", {
+          d: "M4 6.5L18 16.5 32 6.5",
+          fill: "none",
+          "stroke-width": "2.2",
+          "stroke-linecap": "round",
+          "stroke-linejoin": "round",
+          class: "gmc-stroke-header-text"
+        })
+      );
+      svg.appendChild(
+        addSvgNode(doc, "circle", {
+          cx: "29.5",
+          cy: "7.5",
+          r: "2.2",
+          class: "gmc-fill-accent"
+        })
+      );
+      return svg;
+    }
+
+    if (logoId === "plane") {
+      svg.appendChild(
+        addSvgNode(doc, "path", {
+          d: "M3 13.5L32.5 3.5 23.5 24.5 16.5 17 3 13.5z",
+          class: "gmc-fill-accent"
+        })
+      );
+      svg.appendChild(
+        addSvgNode(doc, "path", {
+          d: "M32.5 3.5L14 16.4l2.5 6.8 3.2-4.6L32.5 3.5z",
+          opacity: "0.88",
+          class: "gmc-fill-header-text"
+        })
+      );
+      return svg;
+    }
+
+    if (logoId === "dualtone") {
+      svg.appendChild(
+        addSvgNode(doc, "rect", {
+          x: "2",
+          y: "3",
+          width: "32",
+          height: "22",
+          rx: "6",
+          class: "gmc-fill-accent"
+        })
+      );
+      svg.appendChild(
+        addSvgNode(doc, "path", {
+          d: "M5 7.5L18 16.5 31 7.5",
+          fill: "none",
+          "stroke-width": "2.7",
+          "stroke-linecap": "round",
+          "stroke-linejoin": "round",
+          class: "gmc-stroke-header-bg"
+        })
+      );
+      return svg;
+    }
+
+    if (logoId === "terminal") {
+      svg.appendChild(
+        addSvgNode(doc, "rect", {
+          x: "2",
+          y: "3",
+          width: "32",
+          height: "22",
+          rx: "4.5",
+          "stroke-width": "2",
+          class: "gmc-fill-accent-tint gmc-stroke-accent"
+        })
+      );
+      svg.appendChild(
+        addSvgNode(doc, "path", {
+          d: "M9 19V9l9 6.5L27 9v10",
+          fill: "none",
+          "stroke-width": "2.4",
+          "stroke-linecap": "round",
+          "stroke-linejoin": "round",
+          class: "gmc-stroke-header-text"
+        })
+      );
+      return svg;
+    }
+
+    return null;
+  }
+
   globalScope.GMC = {
     STORAGE_KEY: "gmcSettings",
+    HEADER_LOGOS,
+    UNREAD_TIME_MODES,
     PRESETS,
     DEFAULT_SETTINGS,
     sanitizeSettings,
     computeThemeTokens,
+    createLogoSvg,
     shiftLightness,
     getLuminance,
-    hexToRgba
+    hexToRgba,
+    hexToCssFilter
   };
 })(globalThis);
