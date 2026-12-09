@@ -5,7 +5,9 @@ Firefox Manifest V3 WebExtension for customizing Gmail's visual theme, surface d
 ## Screenshots
 
 ### In-Page Settings Modal
-![Settings Panel Open in Gmail](screenshots/settings-panel-omarchy.png)
+| Theme & Layout Settings | Unread Emails Settings |
+| --- | --- |
+| ![Settings Panel Open in Gmail](screenshots/settings-panel-omarchy.png) | ![Unread Emails Settings Tab](screenshots/unread-emails-settings.png) |
 
 ### Theme & Layout Views
 | Omarchy Theme (Inbox) | Border & Roundness Settings |
