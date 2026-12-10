@@ -348,6 +348,8 @@ html[data-gmc-enabled="true"]:is([data-gmc-sidebar-font-scaled="true"], [data-gm
 html[data-gmc-enabled="true"][data-gmc-sidebar-icon-scaled="true"] div[role="navigation"] :is(
   [class*="aHS-"] .qj,
   .qj[class*="aHS-"],
+  [data-gmc-system-nav="true"] :is(.qj, .qr),
+  .TO:has(a[href$="#inbox"], a[href*="#inbox?"], a[href*="#inbox/"]) :is(.qj, .qr),
   .n6 .qj:not([style]),
   .CL,
   .H2 [role="button"],
@@ -2073,6 +2075,8 @@ html[data-gmc-enabled="true"] [data-gmc-nav-glyph="true"] {
 html[data-gmc-enabled="true"] div[role="navigation"] :is(
   [class*="aHS-"] .qj,
   .qj[class*="aHS-"],
+  [data-gmc-system-nav="true"] :is(.qj, .qr),
+  .TO:has(a[href$="#inbox"], a[href*="#inbox?"], a[href*="#inbox/"]) :is(.qj, .qr),
   .n6 .qj:not([style]),
   .CL,
   .H2 [role="button"],
@@ -2094,10 +2098,18 @@ html[data-gmc-enabled="true"][data-gmc-sidebar-scheme] div[role="navigation"] [d
 html[data-gmc-enabled="true"][data-gmc-sidebar-scheme] div[role="navigation"] [data-gmc-nav-after="true"]::after,
 html[data-gmc-enabled="true"][data-gmc-sidebar-scheme] div[role="navigation"] [data-gmc-nav-icon-node="true"],
 html[data-gmc-enabled="true"][data-gmc-sidebar-scheme] div[role="navigation"] .gmc-nav-glyph:not([data-gmc-masked="true"]),
-html[data-gmc-enabled="true"][data-gmc-sidebar-scheme] div[role="navigation"] [class*="aHS-"] .qj:not([data-gmc-nav-before-masked="true"]):not([data-gmc-nav-glyph="true"])::before,
-html[data-gmc-enabled="true"][data-gmc-sidebar-scheme] div[role="navigation"] [class*="aHS-"] .qj:not([data-gmc-nav-after-masked="true"]):not([data-gmc-nav-glyph="true"])::after,
-html[data-gmc-enabled="true"][data-gmc-sidebar-scheme] div[role="navigation"] .qj[class*="aHS-"]:not([data-gmc-nav-before-masked="true"]):not([data-gmc-nav-glyph="true"])::before,
-html[data-gmc-enabled="true"][data-gmc-sidebar-scheme] div[role="navigation"] .qj[class*="aHS-"]:not([data-gmc-nav-after-masked="true"]):not([data-gmc-nav-glyph="true"])::after,
+html[data-gmc-enabled="true"][data-gmc-sidebar-scheme] div[role="navigation"] :is(
+  [class*="aHS-"] .qj,
+  .qj[class*="aHS-"],
+  [data-gmc-system-nav="true"] :is(.qj, .qr),
+  .TO:has(a[href$="#inbox"], a[href*="#inbox?"], a[href*="#inbox/"]) :is(.qj, .qr)
+):not([data-gmc-nav-before-masked="true"]):not([data-gmc-nav-glyph="true"])::before,
+html[data-gmc-enabled="true"][data-gmc-sidebar-scheme] div[role="navigation"] :is(
+  [class*="aHS-"] .qj,
+  .qj[class*="aHS-"],
+  [data-gmc-system-nav="true"] :is(.qj, .qr),
+  .TO:has(a[href$="#inbox"], a[href*="#inbox?"], a[href*="#inbox/"]) :is(.qj, .qr)
+):not([data-gmc-nav-after-masked="true"]):not([data-gmc-nav-glyph="true"])::after,
 html[data-gmc-enabled="true"][data-gmc-sidebar-scheme] div[role="navigation"] .n6 .qj:not([style]):not([data-gmc-nav-before-masked="true"]):not([data-gmc-nav-glyph="true"])::before,
 html[data-gmc-enabled="true"][data-gmc-sidebar-scheme] div[role="navigation"] .CL:not([data-gmc-nav-before-masked="true"]):not([data-gmc-nav-glyph="true"])::before,
 html[data-gmc-enabled="true"][data-gmc-sidebar-scheme] div[role="navigation"] .H2 [role="button"]:not([data-gmc-nav-before-masked="true"]):not([data-gmc-nav-glyph="true"])::before,
@@ -2259,6 +2271,8 @@ html[data-gmc-enabled="true"][data-gmc-sidebar-scheme] div[role="navigation"] :i
   .aim [class*="aHS-"] svg,
   .aim[class*="aHS-"] svg,
   [class*="aHS-"] .qj svg,
+  [data-gmc-system-nav="true"] svg,
+  .TO:has(a[href$="#inbox"], a[href*="#inbox?"], a[href*="#inbox/"]) svg,
   .n6 svg,
   .CL svg,
   .H2 [role="button"] svg,
@@ -2274,11 +2288,13 @@ html[data-gmc-enabled="true"][data-gmc-sidebar-scheme] div[role="navigation"] :i
   .aim [class*="aHS-"] svg,
   .aim[class*="aHS-"] svg,
   [class*="aHS-"] .qj svg,
+  [data-gmc-system-nav="true"] svg,
+  .TO:has(a[href$="#inbox"], a[href*="#inbox?"], a[href*="#inbox/"]) svg,
   .n6 svg,
   .CL svg,
   .H2 [role="button"] svg,
   .aAv [role="button"] svg
-) :is(path, polygon, rect, circle, ellipse):not([fill="none"]) {
+) :is(g, path, polygon, rect, circle, ellipse):not([fill="none"]) {
   fill: currentColor !important;
 }
 
@@ -2287,11 +2303,13 @@ html[data-gmc-enabled="true"][data-gmc-sidebar-scheme] div[role="navigation"] :i
   .aim [class*="aHS-"] svg,
   .aim[class*="aHS-"] svg,
   [class*="aHS-"] .qj svg,
+  [data-gmc-system-nav="true"] svg,
+  .TO:has(a[href$="#inbox"], a[href*="#inbox?"], a[href*="#inbox/"]) svg,
   .n6 svg,
   .CL svg,
   .H2 [role="button"] svg,
   .aAv [role="button"] svg
-) :is(path, polygon, rect, circle, ellipse, line, polyline)[stroke]:not([stroke="none"]) {
+) :is(g, path, polygon, rect, circle, ellipse, line, polyline)[stroke]:not([stroke="none"]) {
   stroke: currentColor !important;
 }
 
