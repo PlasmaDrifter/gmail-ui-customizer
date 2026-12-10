@@ -134,6 +134,24 @@
     { id: "new_badge", label: "NEW Tag" }
   ];
 
+  const THEME_COLOR_KEYS = [
+    "bgCanvas",
+    "bgSidebar",
+    "bgHeader",
+    "bgSurface",
+    "bgEmailBody",
+    "bgUnread",
+    "bgHover",
+    "textPrimary",
+    "textMuted",
+    "sidebarText",
+    "sidebarIconColor",
+    "accentColor",
+    "lineColor"
+  ];
+
+  const MAX_CUSTOM_THEMES = 24;
+
   const DEFAULT_SETTINGS = {
     enabled: true,
     showHeaderButton: true,
@@ -169,7 +187,8 @@
     unreadDot: false,
     unreadTimeMode: "none", // "none" | "accent" | "pill" | "new_badge"
     unreadBorderBoost: false,
-    unreadBgBoost: 0        // 0 to 40 %
+    unreadBgBoost: 0,       // 0 to 40 %
+    customThemes: []
   };
 
   function clamp(value, min, max) {
@@ -416,20 +435,74 @@
     return res;
   }
 
+  function extractThemeColors(source, fallback) {
+    const src = source && typeof source === "object" ? source : {};
+    const fb = fallback && typeof fallback === "object" ? fallback : DEFAULT_SETTINGS;
+    const sidebarText = normalizeHex(src.sidebarText, normalizeHex(fb.sidebarText, DEFAULT_SETTINGS.sidebarText));
+    const hasValidSrcSidebarText = typeof src.sidebarText === "string" && normalizeHex(src.sidebarText, "") !== "";
+    const fbIconColor = normalizeHex(fb.sidebarIconColor, sidebarText);
+    return {
+      bgCanvas: normalizeHex(src.bgCanvas, normalizeHex(fb.bgCanvas, DEFAULT_SETTINGS.bgCanvas)),
+      bgSidebar: normalizeHex(src.bgSidebar, normalizeHex(fb.bgSidebar, DEFAULT_SETTINGS.bgSidebar)),
+      bgHeader: normalizeHex(src.bgHeader, normalizeHex(fb.bgHeader, DEFAULT_SETTINGS.bgHeader)),
+      bgSurface: normalizeHex(src.bgSurface, normalizeHex(fb.bgSurface, DEFAULT_SETTINGS.bgSurface)),
+      bgEmailBody: normalizeHex(src.bgEmailBody, normalizeHex(fb.bgEmailBody, DEFAULT_SETTINGS.bgEmailBody)),
+      bgUnread: normalizeHex(src.bgUnread, normalizeHex(fb.bgUnread, DEFAULT_SETTINGS.bgUnread)),
+      bgHover: normalizeHex(src.bgHover, normalizeHex(fb.bgHover, DEFAULT_SETTINGS.bgHover)),
+      textPrimary: normalizeHex(src.textPrimary, normalizeHex(fb.textPrimary, DEFAULT_SETTINGS.textPrimary)),
+      textMuted: normalizeHex(src.textMuted, normalizeHex(fb.textMuted, DEFAULT_SETTINGS.textMuted)),
+      sidebarText,
+      sidebarIconColor: normalizeHex(src.sidebarIconColor, hasValidSrcSidebarText ? sidebarText : fbIconColor),
+      accentColor: normalizeHex(src.accentColor, normalizeHex(fb.accentColor, DEFAULT_SETTINGS.accentColor)),
+      lineColor: normalizeHex(src.lineColor, normalizeHex(fb.lineColor, DEFAULT_SETTINGS.lineColor))
+    };
+  }
+
+  function sanitizeCustomThemes(rawList) {
+    if (!Array.isArray(rawList)) {
+      return [];
+    }
+    const clean = [];
+    const seenIds = new Set();
+    for (let i = 0; i < rawList.length && clean.length < MAX_CUSTOM_THEMES; i += 1) {
+      const item = rawList[i];
+      if (!item || typeof item !== "object") {
+        continue;
+      }
+      const rawId = typeof item.id === "string" ? item.id.trim() : "";
+      const safeId = rawId.startsWith("saved:") && rawId.length > 6 ? rawId.slice(0, 64) : `saved:theme_${clean.length + 1}`;
+      if (seenIds.has(safeId)) {
+        continue;
+      }
+      seenIds.add(safeId);
+      const rawLabel = typeof item.label === "string" ? item.label.trim().replace(/\s+/g, " ") : "";
+      const label = (rawLabel || `Custom ${clean.length + 1}`).slice(0, 32);
+      clean.push({
+        id: safeId,
+        label,
+        ...extractThemeColors(item, DEFAULT_SETTINGS)
+      });
+    }
+    return clean;
+  }
+
   function sanitizeSettings(raw) {
     const src = raw && typeof raw === "object" ? raw : {};
     const validModes = new Set(["theme", "invert", "native"]);
     const validLogos = new Set(HEADER_LOGOS.map((item) => item.id));
     const validUnreadTimes = new Set(UNREAD_TIME_MODES.map((item) => item.id));
+    const customThemes = sanitizeCustomThemes(src.customThemes);
+    const savedThemeIds = new Set(customThemes.map((item) => item.id));
     let presetName = DEFAULT_SETTINGS.preset;
     if (typeof src.preset === "string") {
       presetName =
-        src.preset === "custom" || Object.prototype.hasOwnProperty.call(PRESETS, src.preset)
+        src.preset === "custom" ||
+        Object.prototype.hasOwnProperty.call(PRESETS, src.preset) ||
+        savedThemeIds.has(src.preset)
           ? src.preset
           : "custom";
     }
-    const sidebarText = normalizeHex(src.sidebarText, DEFAULT_SETTINGS.sidebarText);
-    const sidebarIconColor = normalizeHex(src.sidebarIconColor, sidebarText);
+    const colors = extractThemeColors(src, DEFAULT_SETTINGS);
     return {
       enabled: typeof src.enabled === "boolean" ? src.enabled : DEFAULT_SETTINGS.enabled,
       showHeaderButton: typeof src.showHeaderButton === "boolean" ? src.showHeaderButton : DEFAULT_SETTINGS.showHeaderButton,
@@ -437,19 +510,7 @@
       preset: presetName,
       emailBodyMode: validModes.has(src.emailBodyMode) ? src.emailBodyMode : DEFAULT_SETTINGS.emailBodyMode,
       shadeOffset: clamp(Number.isFinite(Number(src.shadeOffset)) ? Number(src.shadeOffset) : DEFAULT_SETTINGS.shadeOffset, -25, 25),
-      bgCanvas: normalizeHex(src.bgCanvas, DEFAULT_SETTINGS.bgCanvas),
-      bgSidebar: normalizeHex(src.bgSidebar, DEFAULT_SETTINGS.bgSidebar),
-      bgHeader: normalizeHex(src.bgHeader, DEFAULT_SETTINGS.bgHeader),
-      bgSurface: normalizeHex(src.bgSurface, DEFAULT_SETTINGS.bgSurface),
-      bgEmailBody: normalizeHex(src.bgEmailBody, DEFAULT_SETTINGS.bgEmailBody),
-      bgUnread: normalizeHex(src.bgUnread, DEFAULT_SETTINGS.bgUnread),
-      bgHover: normalizeHex(src.bgHover, DEFAULT_SETTINGS.bgHover),
-      textPrimary: normalizeHex(src.textPrimary, DEFAULT_SETTINGS.textPrimary),
-      textMuted: normalizeHex(src.textMuted, DEFAULT_SETTINGS.textMuted),
-      sidebarText,
-      sidebarIconColor,
-      accentColor: normalizeHex(src.accentColor, DEFAULT_SETTINGS.accentColor),
-      lineColor: normalizeHex(src.lineColor, DEFAULT_SETTINGS.lineColor),
+      ...colors,
       lineOpacity: clamp(Number.isFinite(Number(src.lineOpacity)) ? Number(src.lineOpacity) : DEFAULT_SETTINGS.lineOpacity, 0, 1),
       lineWidth: clamp(Number.isFinite(Number(src.lineWidth)) ? Number(src.lineWidth) : DEFAULT_SETTINGS.lineWidth, 0, 4),
       cornerRadius: clamp(Number.isFinite(Number(src.cornerRadius)) ? Number(src.cornerRadius) : DEFAULT_SETTINGS.cornerRadius, 0, 24),
@@ -489,8 +550,23 @@
         Number.isFinite(Number(src.unreadBgBoost)) ? Number(src.unreadBgBoost) : DEFAULT_SETTINGS.unreadBgBoost,
         0,
         40
-      )
+      ),
+      customThemes
     };
+  }
+
+  /**
+   * Applies only color tokens from a preset or saved custom theme while preserving
+   * all layout, typography, opacity, line width, shade, and unread settings.
+   */
+  function applyThemeColors(settings, sourceColors, presetId) {
+    const base = sanitizeSettings(settings);
+    const colors = extractThemeColors(sourceColors, base);
+    return sanitizeSettings({
+      ...base,
+      preset: typeof presetId === "string" && presetId ? presetId : "custom",
+      ...colors
+    });
   }
 
   /**
@@ -737,8 +813,12 @@
     STORAGE_KEY: "gmcSettings",
     HEADER_LOGOS,
     UNREAD_TIME_MODES,
+    THEME_COLOR_KEYS,
+    MAX_CUSTOM_THEMES,
     PRESETS,
     DEFAULT_SETTINGS,
+    extractThemeColors,
+    applyThemeColors,
     sanitizeSettings,
     computeThemeTokens,
     createLogoSvg,

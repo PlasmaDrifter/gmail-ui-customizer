@@ -27,7 +27,7 @@ Firefox Manifest V3 WebExtension for customizing Gmail's visual theme, surface d
 
 ## Features
 
-- **Built-In Presets & Shade Slider**: Switch between *Charcoal Dark*, *Midnight OLED*, *Soft Slate*, *Warm Charcoal*, *Omarchy*, and *Soft Sage* (light), then shift surface lightness smoothly from `-25%` to `+25%`.
+- **Built-In Presets, Saved Custom Themes & Shade Slider**: Switch between *Charcoal Dark*, *Midnight OLED*, *Soft Slate*, *Warm Charcoal*, *Omarchy*, and *Soft Sage* (light) on the **Themes & Colors** tab, save up to 24 reusable custom palettes under **Saved Custom Themes**, and fine-tune surface brightness smoothly from `-25%` to `+25%` on the **Layout** tab. Switching presets or saved themes updates only colors while preserving your layout, line, spacing, and unread settings.
 - **Email Body Styling Modes**: Choose between *Theme Colors* (apply your palette to message backgrounds, text, links, quotes, and code blocks), *Adaptive Invert* (darkens bright HTML emails while keeping embedded media colors intact), or *Original*.
 - **Unread Email Highlights Tab**: Dedicated tab with live preview for custom unread accent override, left accent stripe (`0 px` to `6 px`), unread dot indicator, highlighted row border, background intensity boost (`0%` to `40%`), and timestamp styles (*Standard*, *Accent Time*, *Time Pill*, *NEW Tag*).
 - **Custom Colors & Auto Contrast**: Customize *Outer Canvas*, *Sidebar*, *Top Header*, *Row Surface*, *Email Body*, *Unread Row*, *Hover Row*, *Accent*, *Primary Text*, *Muted Text*, *Sidebar Text*, and *Sidebar Icons*, or click **Auto Text** for automatic contrast matching.
@@ -35,7 +35,7 @@ Firefox Manifest V3 WebExtension for customizing Gmail's visual theme, surface d
 - **Selectable Gmail Header Logos**: Choose from six theme-adaptive header logos (*Default*, *Folded M*, *Wireframe*, *Paper Plane*, *Dual-Tone*, *Terminal*).
 - **GUI Line Customization**: Control border and divider color, opacity (`0%` to `100%`), and line thickness (`0 px` to `4 px`) without double lines across the inbox list, compose windows, inline replies, and reading pane.
 - **Roundness & Spacing Controls**: Adjust corner roundness (`0 px` to `24 px`), gap between email rows (`0 px` to `18 px`), vertical row padding (`2 px` to `18 px`), and text scale (`85%` to `125%`) live without reloading Gmail.
-- **Centered Draggable Modal**: Two-tab, fixed-height modal that opens over Gmail without dimming the page behind it; accessible from the Firefox toolbar icon or an optional top-bar shortcut next to Gmail's Settings gear.
+- **Centered Draggable Modal**: Three-tab (`Themes & Colors`, `Layout`, `Unread Emails`), fixed-height modal that opens over Gmail without dimming the page behind it; accessible from the Firefox toolbar icon or an optional top-bar shortcut next to Gmail's Settings gear.
 - **Backup & Restore**: Export and import custom theme configurations as JSON files, or toggle customization on/off anytime.
 
 ---

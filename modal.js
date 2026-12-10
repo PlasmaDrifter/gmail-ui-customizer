@@ -122,6 +122,19 @@
       background: #2b3240;
     }
 
+    .btn-primary {
+      background: rgba(110, 168, 254, 0.22);
+      border-color: rgba(110, 168, 254, 0.6);
+      color: #ffffff;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    .btn-primary:hover {
+      background: rgba(110, 168, 254, 0.34);
+      border-color: #8bb9fe;
+    }
+
     .btn-danger {
       color: #f0828b;
       border-color: rgba(224, 108, 117, 0.4);
@@ -220,18 +233,6 @@
       background: rgba(110, 168, 254, 0.18);
       color: #ffffff;
       border-color: rgba(110, 168, 254, 0.55);
-    }
-
-    .tab-dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: #6ea8fe;
-      display: none;
-    }
-
-    .tab-btn.has-active-dot .tab-dot {
-      display: inline-block;
     }
 
     .body {
@@ -358,6 +359,108 @@
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
+    }
+
+    .custom-save-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .text-input {
+      flex: 1 1 auto;
+      min-width: 0;
+      background: #141821;
+      color: #e7ebf2;
+      border: 1px solid #353d4e;
+      border-radius: 7px;
+      padding: 5px 8px;
+      font-size: 11px;
+      outline: none;
+    }
+
+    .text-input::placeholder {
+      color: #7d879b;
+    }
+
+    .text-input:focus {
+      border-color: #6ea8fe;
+    }
+
+    .saved-themes-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      max-height: 112px;
+      overflow-y: auto;
+    }
+
+    .saved-theme-item {
+      display: flex;
+      align-items: stretch;
+      border: 1px solid #353d4e;
+      border-radius: 7px;
+      background: #252b38;
+      overflow: hidden;
+      min-width: 0;
+    }
+
+    .saved-theme-item:hover {
+      border-color: #6ea8fe;
+    }
+
+    .saved-theme-item.active {
+      border-color: #6ea8fe;
+      background: rgba(110, 168, 254, 0.24);
+    }
+
+    .saved-theme-apply {
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 7px;
+      border: none;
+      background: transparent;
+      color: #e7ebf2;
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .saved-theme-item.active .saved-theme-apply {
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    .saved-theme-del {
+      flex-shrink: 0;
+      width: 22px;
+      border: none;
+      border-left: 1px solid rgba(255, 255, 255, 0.08);
+      background: transparent;
+      color: #9ba5b8;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+
+    .saved-theme-del:hover {
+      color: #f0828b;
+      background: rgba(224, 108, 117, 0.16);
+    }
+
+    .empty-hint {
+      grid-column: 1 / -1;
+      font-size: 11px;
+      color: #8c96aa;
+      padding: 2px 0;
     }
 
     .mode-grid {
@@ -719,7 +822,7 @@
 
   let hostEl = null;
   let refs = null;
-  let activeTab = "theme";
+  let activeTab = "themes";
   let currentSettings = GMC.sanitizeSettings(GMC.DEFAULT_SETTINGS);
   let changeCallback = null;
   let dragOffset = { x: 0, y: 0 };
@@ -771,9 +874,70 @@
     refs.showHeaderButton.checked = s.showHeaderButton;
 
     const presetInfo = GMC.PRESETS[s.preset];
-    refs.presetBadge.textContent = presetInfo ? presetInfo.label : "Custom";
+    const savedThemes = Array.isArray(s.customThemes) ? s.customThemes : [];
+    const activeSaved = savedThemes.find((item) => item.id === s.preset);
+    refs.presetBadge.textContent = presetInfo ? presetInfo.label : (activeSaved ? activeSaved.label : "Custom");
     for (const btn of refs.presetButtons) {
       btn.classList.toggle("active", btn.dataset.preset === s.preset);
+    }
+
+    if (refs.savedThemesCountBadge) {
+      refs.savedThemesCountBadge.textContent = `${savedThemes.length} saved`;
+    }
+    const savedSig = JSON.stringify(savedThemes);
+    if (refs.savedThemesGrid && refs.renderedSavedSig !== savedSig) {
+      refs.renderedSavedSig = savedSig;
+      refs.savedThemesGrid.textContent = "";
+      refs.savedThemeItems = [];
+      if (savedThemes.length === 0) {
+        refs.savedThemesGrid.appendChild(
+          makeEl("div", "empty-hint", "Adjust colors on the right and save a custom theme.")
+        );
+      } else {
+        for (const themeItem of savedThemes) {
+          const itemWrap = makeEl("div", "saved-theme-item");
+          itemWrap.dataset.savedPreset = themeItem.id;
+
+          const applyBtn = makeEl("button", "saved-theme-apply");
+          applyBtn.type = "button";
+          applyBtn.title = `Apply ${themeItem.label}`;
+          const swatch = makeEl("span", "swatch");
+          swatch.style.backgroundColor = themeItem.bgSurface;
+          swatch.style.borderColor = themeItem.accentColor;
+          const labelSpan = makeEl("span", "preset-name", themeItem.label);
+          applyBtn.appendChild(swatch);
+          applyBtn.appendChild(labelSpan);
+          applyBtn.addEventListener("click", () => {
+            currentSettings = GMC.applyThemeColors(currentSettings, themeItem, themeItem.id);
+            refs.statusNote.textContent = `Applied "${themeItem.label}" colors.`;
+            emitChange(true);
+          });
+
+          const delBtn = makeEl("button", "saved-theme-del", "x");
+          delBtn.type = "button";
+          delBtn.title = `Delete ${themeItem.label}`;
+          delBtn.setAttribute("aria-label", `Delete theme ${themeItem.label}`);
+          delBtn.addEventListener("click", () => {
+            const nextList = (currentSettings.customThemes || []).filter((entry) => entry.id !== themeItem.id);
+            const nextPreset = currentSettings.preset === themeItem.id ? "custom" : currentSettings.preset;
+            currentSettings = GMC.sanitizeSettings({
+              ...currentSettings,
+              preset: nextPreset,
+              customThemes: nextList
+            });
+            refs.statusNote.textContent = `Deleted "${themeItem.label}".`;
+            emitChange(true);
+          });
+
+          itemWrap.appendChild(applyBtn);
+          itemWrap.appendChild(delBtn);
+          refs.savedThemesGrid.appendChild(itemWrap);
+          refs.savedThemeItems.push(itemWrap);
+        }
+      }
+    }
+    for (const itemWrap of refs.savedThemeItems || []) {
+      itemWrap.classList.toggle("active", itemWrap.dataset.savedPreset === s.preset);
     }
 
     for (const btn of refs.emailModeButtons) {
@@ -834,16 +998,6 @@
     }
 
     // Unread Emails tab controls & live preview
-    const hasUnreadExtras =
-      s.unreadStripeWidth > 0 ||
-      s.unreadDot ||
-      s.unreadTimeMode !== "none" ||
-      s.unreadBorderBoost ||
-      s.unreadBgBoost > 0;
-    if (refs.unreadTabBtn) {
-      refs.unreadTabBtn.classList.toggle("has-active-dot", hasUnreadExtras);
-    }
-
     const activeUnreadColor = tokens.vars["--gmc-unread-accent"];
     refs.unreadUseAccent.checked = s.unreadUseAccentColor;
     refs.unreadColorInput.value = activeUnreadColor;
@@ -1029,45 +1183,56 @@
     header.appendChild(headerControls);
     setupDragging(header, dialog);
 
-    // Two-column body with Tab switcher
+    // Three-tab body switcher: Themes & Colors | Layout | Unread Emails
     const tabsBar = makeEl("div", "tabs-bar");
-    const themeTabBtn = makeEl("button", "tab-btn", "Theme & Layout");
-    themeTabBtn.type = "button";
-    themeTabBtn.dataset.tab = "theme";
+    const themesTabBtn = makeEl("button", "tab-btn", "Themes & Colors");
+    themesTabBtn.type = "button";
+    themesTabBtn.dataset.tab = "themes";
 
-    const unreadTabBtn = makeEl("button", "tab-btn");
+    const layoutTabBtn = makeEl("button", "tab-btn", "Layout");
+    layoutTabBtn.type = "button";
+    layoutTabBtn.dataset.tab = "layout";
+
+    const unreadTabBtn = makeEl("button", "tab-btn", "Unread Emails");
     unreadTabBtn.type = "button";
     unreadTabBtn.dataset.tab = "unread";
-    unreadTabBtn.appendChild(makeEl("span", "", "Unread Emails"));
-    unreadTabBtn.appendChild(makeEl("span", "tab-dot"));
 
-    tabsBar.appendChild(themeTabBtn);
+    tabsBar.appendChild(themesTabBtn);
+    tabsBar.appendChild(layoutTabBtn);
     tabsBar.appendChild(unreadTabBtn);
 
     const body = makeEl("div", "body");
-    const themePanel = makeEl("div", "tab-panel");
-    themePanel.dataset.tabPanel = "theme";
+    const themesPanel = makeEl("div", "tab-panel");
+    themesPanel.dataset.tabPanel = "themes";
+    const layoutPanel = makeEl("div", "tab-panel");
+    layoutPanel.dataset.tabPanel = "layout";
     const unreadPanel = makeEl("div", "tab-panel");
     unreadPanel.dataset.tabPanel = "unread";
 
     const setActiveTab = (tabId) => {
-      activeTab = tabId === "unread" ? "unread" : "theme";
-      themeTabBtn.classList.toggle("active", activeTab === "theme");
+      activeTab = tabId === "layout" || tabId === "unread" ? tabId : "themes";
+      themesTabBtn.classList.toggle("active", activeTab === "themes");
+      layoutTabBtn.classList.toggle("active", activeTab === "layout");
       unreadTabBtn.classList.toggle("active", activeTab === "unread");
-      themePanel.classList.toggle("active", activeTab === "theme");
+      themesPanel.classList.toggle("active", activeTab === "themes");
+      layoutPanel.classList.toggle("active", activeTab === "layout");
       unreadPanel.classList.toggle("active", activeTab === "unread");
-      themePanel.inert = activeTab !== "theme";
+      themesPanel.inert = activeTab !== "themes";
+      layoutPanel.inert = activeTab !== "layout";
       unreadPanel.inert = activeTab !== "unread";
       body.scrollTop = 0;
     };
 
-    themeTabBtn.addEventListener("click", () => setActiveTab("theme"));
+    themesTabBtn.addEventListener("click", () => setActiveTab("themes"));
+    layoutTabBtn.addEventListener("click", () => setActiveTab("layout"));
     unreadTabBtn.addEventListener("click", () => setActiveTab("unread"));
 
-    const leftCol = makeEl("div", "col");
-    const rightCol = makeEl("div", "col");
+    const themesLeftCol = makeEl("div", "col");
+    const themesRightCol = makeEl("div", "col");
+    const layoutLeftCol = makeEl("div", "col");
+    const layoutRightCol = makeEl("div", "col");
 
-    // Left Card 1: Presets & Shade
+    // Themes Tab Left Card 1: Theme Presets & Shade
     const presetCard = makeEl("div", "card");
     const presetHeader = makeEl("div", "card-header");
     presetHeader.appendChild(makeEl("span", "card-title", "Theme Presets"));
@@ -1086,26 +1251,8 @@
       btn.appendChild(swatch);
       btn.appendChild(name);
       btn.addEventListener("click", () => {
-        currentSettings = GMC.sanitizeSettings({
-          ...currentSettings,
-          preset: key,
-          bgCanvas: preset.bgCanvas,
-          bgSidebar: preset.bgSidebar,
-          bgHeader: preset.bgHeader,
-          bgSurface: preset.bgSurface,
-          bgEmailBody: preset.bgEmailBody,
-          bgUnread: preset.bgUnread,
-          bgHover: preset.bgHover,
-          textPrimary: preset.textPrimary,
-          textMuted: preset.textMuted,
-          sidebarText: preset.sidebarText,
-          sidebarIconColor: preset.sidebarIconColor || preset.sidebarText,
-          accentColor: preset.accentColor,
-          lineColor: preset.lineColor,
-          lineOpacity: preset.lineOpacity,
-          lineWidth: preset.lineWidth,
-          shadeOffset: preset.shadeOffset
-        });
+        currentSettings = GMC.applyThemeColors(currentSettings, preset, key);
+        statusNote.textContent = `Applied "${preset.label}" colors (layout settings preserved).`;
         emitChange(true);
       });
       presetButtons.push(btn);
@@ -1121,6 +1268,82 @@
     presetCard.appendChild(presetHeader);
     presetCard.appendChild(presetGrid);
     presetCard.appendChild(shadeOffset.row);
+
+    // Themes Tab Left Card 2: Save / Load Custom Themes
+    const savedThemesCard = makeEl("div", "card");
+    const savedThemesHeader = makeEl("div", "card-header");
+    savedThemesHeader.appendChild(makeEl("span", "card-title", "Saved Custom Themes"));
+    const savedThemesCountBadge = makeEl("span", "badge", "0 saved");
+    savedThemesHeader.appendChild(savedThemesCountBadge);
+
+    const customSaveRow = makeEl("div", "custom-save-row");
+    const themeNameInput = makeEl("input", "text-input");
+    themeNameInput.type = "text";
+    themeNameInput.id = "gmcCustomThemeName";
+    themeNameInput.maxLength = 32;
+    themeNameInput.placeholder = "Custom theme name...";
+    const saveThemeBtn = makeEl("button", "btn btn-primary", "Save Theme");
+    saveThemeBtn.type = "button";
+
+    const handleSaveCustomTheme = () => {
+      const list = Array.isArray(currentSettings.customThemes) ? currentSettings.customThemes.slice() : [];
+      let label = themeNameInput.value.trim().replace(/\s+/g, " ").slice(0, 32);
+      if (!label) {
+        const used = new Set(list.map((t) => t.label.toLowerCase()));
+        let idx = 1;
+        while (used.has(`custom ${idx}`)) {
+          idx += 1;
+        }
+        label = `Custom ${idx}`;
+      }
+      const colors = GMC.extractThemeColors(currentSettings);
+      const existingIdx = list.findIndex((t) => t.label.toLowerCase() === label.toLowerCase());
+      let activeId;
+      if (existingIdx >= 0) {
+        activeId = list[existingIdx].id;
+        list[existingIdx] = { id: activeId, label, ...colors };
+        statusNote.textContent = `Updated custom theme "${label}".`;
+      } else {
+        const maxThemes = GMC.MAX_CUSTOM_THEMES || 24;
+        if (list.length >= maxThemes) {
+          statusNote.textContent = `Limit of ${maxThemes} saved themes reached.`;
+          return;
+        }
+        activeId = `saved:${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+        list.push({ id: activeId, label, ...colors });
+        statusNote.textContent = `Saved custom theme "${label}".`;
+      }
+      themeNameInput.value = "";
+      currentSettings = GMC.sanitizeSettings({
+        ...currentSettings,
+        preset: activeId,
+        customThemes: list
+      });
+      emitChange(true);
+    };
+
+    saveThemeBtn.addEventListener("click", handleSaveCustomTheme);
+    themeNameInput.addEventListener("keydown", (e) => {
+      e.stopPropagation();
+      if (e.key === "Enter") {
+        e.preventDefault();
+        handleSaveCustomTheme();
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        themeNameInput.blur();
+      }
+    });
+    themeNameInput.addEventListener("keyup", (e) => e.stopPropagation());
+    themeNameInput.addEventListener("keypress", (e) => e.stopPropagation());
+
+    customSaveRow.appendChild(themeNameInput);
+    customSaveRow.appendChild(saveThemeBtn);
+
+    const savedThemesGrid = makeEl("div", "saved-themes-grid");
+
+    savedThemesCard.appendChild(savedThemesHeader);
+    savedThemesCard.appendChild(customSaveRow);
+    savedThemesCard.appendChild(savedThemesGrid);
 
     // Left Card 2: Email Body Mode
     const emailCard = makeEl("div", "card");
@@ -1241,13 +1464,7 @@
     sidebarScaleCard.appendChild(sidebarScaleHeader);
     sidebarScaleCard.appendChild(sidebarScaleGrid);
 
-    leftCol.appendChild(presetCard);
-    leftCol.appendChild(emailCard);
-    leftCol.appendChild(linesCard);
-    leftCol.appendChild(shortcutCard);
-    leftCol.appendChild(sidebarScaleCard);
-
-    // Right Card 1: Spacing & Roundness
+    // Layout Tab Left Card 1: Spacing & Roundness
     const spacingCard = makeEl("div", "card");
     const spacingHeader = makeEl("div", "card-header");
     spacingHeader.appendChild(makeEl("span", "card-title", "Roundness & Spacing"));
@@ -1285,7 +1502,7 @@
     spacingCard.appendChild(spacingHeader);
     spacingCard.appendChild(spacingGrid);
 
-    // Right Card 2: Custom Surface & Text Colors
+    // Themes Tab Right Card: Custom Surface & Text Colors
     const colorsCard = makeEl("div", "card");
     const colorsHeader = makeEl("div", "card-header");
     colorsHeader.appendChild(makeEl("span", "card-title", "Custom Surface & Text Colors"));
@@ -1360,12 +1577,22 @@
     logoCard.appendChild(logoHeader);
     logoCard.appendChild(logoGrid);
 
-    rightCol.appendChild(spacingCard);
-    rightCol.appendChild(colorsCard);
-    rightCol.appendChild(logoCard);
+    themesLeftCol.appendChild(presetCard);
+    themesLeftCol.appendChild(savedThemesCard);
+    themesRightCol.appendChild(colorsCard);
 
-    themePanel.appendChild(leftCol);
-    themePanel.appendChild(rightCol);
+    themesPanel.appendChild(themesLeftCol);
+    themesPanel.appendChild(themesRightCol);
+
+    layoutLeftCol.appendChild(spacingCard);
+    layoutLeftCol.appendChild(linesCard);
+    layoutLeftCol.appendChild(emailCard);
+    layoutRightCol.appendChild(sidebarScaleCard);
+    layoutRightCol.appendChild(logoCard);
+    layoutRightCol.appendChild(shortcutCard);
+
+    layoutPanel.appendChild(layoutLeftCol);
+    layoutPanel.appendChild(layoutRightCol);
 
     // Tab 2: Unread Emails
     const unreadLeftCol = makeEl("div", "col");
@@ -1566,7 +1793,8 @@
     unreadPanel.appendChild(unreadRightCol);
     unreadPanel.appendChild(unreadPreviewCard);
 
-    body.appendChild(themePanel);
+    body.appendChild(themesPanel);
+    body.appendChild(layoutPanel);
     body.appendChild(unreadPanel);
     setActiveTab(activeTab);
 
@@ -1583,8 +1811,11 @@
     });
 
     resetBtn.addEventListener("click", () => {
-      currentSettings = GMC.sanitizeSettings(GMC.DEFAULT_SETTINGS);
-      statusNote.textContent = "Reset to defaults.";
+      currentSettings = GMC.sanitizeSettings({
+        ...GMC.DEFAULT_SETTINGS,
+        customThemes: currentSettings.customThemes
+      });
+      statusNote.textContent = "Reset to defaults (saved custom themes kept).";
       emitChange(true);
     });
 
@@ -1616,7 +1847,10 @@
         if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
           throw new Error("Invalid theme JSON");
         }
-        currentSettings = GMC.sanitizeSettings(parsed);
+        const merged = Object.prototype.hasOwnProperty.call(parsed, "customThemes")
+          ? parsed
+          : { ...parsed, customThemes: currentSettings.customThemes };
+        currentSettings = GMC.sanitizeSettings(merged);
         statusNote.textContent = "Theme imported.";
         emitChange(true);
       } catch (_err) {
@@ -1628,12 +1862,17 @@
 
     refs = {
       dialog,
-      themeTabBtn,
+      themesTabBtn,
+      layoutTabBtn,
       unreadTabBtn,
       enabled: enabledInput,
       showHeaderButton: showHeaderBtnInput,
       presetBadge,
       presetButtons,
+      savedThemesCountBadge,
+      savedThemesGrid,
+      savedThemeItems: [],
+      renderedSavedSig: null,
       emailModeButtons,
       logoBadge,
       logoButtons,
