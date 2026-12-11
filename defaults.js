@@ -115,6 +115,82 @@
       lineOpacity: 0.85,
       lineWidth: 1,
       shadeOffset: 0
+    },
+    mocha: {
+      label: "Catppuccin Mocha",
+      bgCanvas: "#11111b",
+      bgSidebar: "#181825",
+      bgHeader: "#181825",
+      bgSurface: "#1e1e2e",
+      bgEmailBody: "#242436",
+      bgUnread: "#2a2b42",
+      bgHover: "#313244",
+      textPrimary: "#cdd6f4",
+      textMuted: "#a6adc8",
+      sidebarText: "#cdd6f4",
+      sidebarIconColor: "#cba6f7",
+      accentColor: "#cba6f7",
+      lineColor: "#45475a",
+      lineOpacity: 0.78,
+      lineWidth: 1,
+      shadeOffset: 0
+    },
+    everforest: {
+      label: "Everforest Dark",
+      bgCanvas: "#181c1f",
+      bgSidebar: "#1e2326",
+      bgHeader: "#1e2326",
+      bgSurface: "#272e33",
+      bgEmailBody: "#2d353b",
+      bgUnread: "#323d43",
+      bgHover: "#374145",
+      textPrimary: "#d3c6aa",
+      textMuted: "#9da9a0",
+      sidebarText: "#d3c6aa",
+      sidebarIconColor: "#a7c080",
+      accentColor: "#a7c080",
+      lineColor: "#414b50",
+      lineOpacity: 0.8,
+      lineWidth: 1,
+      shadeOffset: 0
+    },
+    tokyo: {
+      label: "Tokyo Night",
+      bgCanvas: "#101118",
+      bgSidebar: "#16161e",
+      bgHeader: "#16161e",
+      bgSurface: "#1a1b26",
+      bgEmailBody: "#1f2335",
+      bgUnread: "#252b45",
+      bgHover: "#292e42",
+      textPrimary: "#c0caf5",
+      textMuted: "#7aa2f7",
+      sidebarText: "#c0caf5",
+      sidebarIconColor: "#7dcfff",
+      accentColor: "#7dcfff",
+      lineColor: "#3b4261",
+      lineOpacity: 0.78,
+      lineWidth: 1,
+      shadeOffset: 0
+    },
+    paper: {
+      label: "Warm Paper",
+      bgCanvas: "#ebe0d6",
+      bgSidebar: "#f2e9e1",
+      bgHeader: "#f2e9e1",
+      bgSurface: "#faf4ed",
+      bgEmailBody: "#fffaf3",
+      bgUnread: "#ffffff",
+      bgHover: "#f4ede8",
+      textPrimary: "#575279",
+      textMuted: "#797593",
+      sidebarText: "#575279",
+      sidebarIconColor: "#907aa9",
+      accentColor: "#907aa9",
+      lineColor: "#d6cabf",
+      lineOpacity: 0.85,
+      lineWidth: 1,
+      shadeOffset: 0
     }
   };
 
@@ -147,7 +223,13 @@
     "sidebarText",
     "sidebarIconColor",
     "accentColor",
-    "lineColor"
+    "lineColor",
+    "headerText",
+    "bgInput",
+    "bgChip",
+    "bgSelected",
+    "bgPill",
+    "accentText"
   ];
 
   const MAX_CUSTOM_THEMES = 24;
@@ -169,11 +251,18 @@
     textPrimary: PRESETS.charcoal.textPrimary,
     textMuted: PRESETS.charcoal.textMuted,
     sidebarText: PRESETS.charcoal.sidebarText,
-    sidebarIconColor: PRESETS.charcoal.sidebarText,
+    sidebarIconColor: PRESETS.charcoal.sidebarIconColor,
     accentColor: PRESETS.charcoal.accentColor,
     lineColor: PRESETS.charcoal.lineColor,
+    headerText: "",
+    bgInput: "",
+    bgChip: "",
+    bgSelected: "",
+    bgPill: "",
+    accentText: "",
     lineOpacity: PRESETS.charcoal.lineOpacity,
     lineWidth: PRESETS.charcoal.lineWidth,
+    emailLineWidth: PRESETS.charcoal.lineWidth,
     cornerRadius: 12,       // 0 to 24 px
     emailGap: 0,            // 0 to 18 px
     rowPaddingY: 8,         // 2 to 18 px
@@ -181,6 +270,7 @@
     sidebarFontScale: 100,  // 85 to 150 %
     sidebarIconScale: 100,  // 85 to 150 %
     sidebarCountScale: 100, // 85 to 175 %
+    composeBtnScale: 100,   // 75 to 150 %
     unreadUseAccentColor: true,
     unreadAccentColor: PRESETS.charcoal.accentColor,
     unreadStripeWidth: 0,   // 0 to 6 px
@@ -288,7 +378,7 @@
     }
     const { r, g, b } = hexToRgb(hex);
     const hsl = rgbToHsl(r, g, b);
-    const nextL = clamp(hsl.l + offsetPct / 100, 0.01, 0.99);
+    const nextL = clamp(hsl.l + offsetPct / 100, 0, 1);
     const shifted = hslToRgb(hsl.h, hsl.s, nextL);
     return rgbToHex(shifted.r, shifted.g, shifted.b);
   }
@@ -320,6 +410,21 @@
       a.g * (1 - w) + b.g * w,
       a.b * (1 - w) + b.b * w
     );
+  }
+
+  /**
+   * Computes a shaded hex color across black (0), baseHex (50), and white (100).
+   */
+  function computeShade(baseHex, shadeVal) {
+    const clean = normalizeHex(baseHex, "#8aadf4");
+    const { r, g, b } = hexToRgb(clean);
+    const val = clamp(Number.isFinite(Number(shadeVal)) ? Number(shadeVal) : 50, 0, 100);
+    if (val <= 50) {
+      const f = val / 50;
+      return rgbToHex(r * f, g * f, b * f);
+    }
+    const f = (val - 50) / 50;
+    return rgbToHex(r + (255 - r) * f, g + (255 - g) * f, b + (255 - b) * f);
   }
 
   const cssFilterCache = new Map();
@@ -435,6 +540,17 @@
     return res;
   }
 
+  function extractOptionalHex(val, fbVal) {
+    if (val === "") {
+      return "";
+    }
+    const normalized = normalizeHex(val, "");
+    if (normalized) {
+      return normalized;
+    }
+    return normalizeHex(fbVal, "");
+  }
+
   function extractThemeColors(source, fallback) {
     const src = source && typeof source === "object" ? source : {};
     const fb = fallback && typeof fallback === "object" ? fallback : DEFAULT_SETTINGS;
@@ -454,7 +570,13 @@
       sidebarText,
       sidebarIconColor: normalizeHex(src.sidebarIconColor, hasValidSrcSidebarText ? sidebarText : fbIconColor),
       accentColor: normalizeHex(src.accentColor, normalizeHex(fb.accentColor, DEFAULT_SETTINGS.accentColor)),
-      lineColor: normalizeHex(src.lineColor, normalizeHex(fb.lineColor, DEFAULT_SETTINGS.lineColor))
+      lineColor: normalizeHex(src.lineColor, normalizeHex(fb.lineColor, DEFAULT_SETTINGS.lineColor)),
+      headerText: extractOptionalHex(src.headerText, fb.headerText),
+      bgInput: extractOptionalHex(src.bgInput, fb.bgInput),
+      bgChip: extractOptionalHex(src.bgChip, fb.bgChip),
+      bgSelected: extractOptionalHex(src.bgSelected, fb.bgSelected),
+      bgPill: extractOptionalHex(src.bgPill, fb.bgPill),
+      accentText: extractOptionalHex(src.accentText, fb.accentText)
     };
   }
 
@@ -470,9 +592,18 @@
         continue;
       }
       const rawId = typeof item.id === "string" ? item.id.trim() : "";
-      const safeId = rawId.startsWith("saved:") && rawId.length > 6 ? rawId.slice(0, 64) : `saved:theme_${clean.length + 1}`;
-      if (seenIds.has(safeId)) {
-        continue;
+      let safeId;
+      if (rawId.startsWith("saved:") && rawId.length > 6) {
+        safeId = rawId.slice(0, 64);
+        if (seenIds.has(safeId)) {
+          continue;
+        }
+      } else {
+        let fallbackIdx = clean.length + 1;
+        do {
+          safeId = `saved:theme_${fallbackIdx}`;
+          fallbackIdx += 1;
+        } while (seenIds.has(safeId));
       }
       seenIds.add(safeId);
       const rawLabel = typeof item.label === "string" ? item.label.trim().replace(/\s+/g, " ") : "";
@@ -503,6 +634,14 @@
           : "custom";
     }
     const colors = extractThemeColors(src, DEFAULT_SETTINGS);
+    const hasLineWidth = src.lineWidth !== undefined && Number.isFinite(Number(src.lineWidth));
+    const lineWidth = clamp(hasLineWidth ? Number(src.lineWidth) : DEFAULT_SETTINGS.lineWidth, 0, 4);
+    const hasEmailLineWidth = src.emailLineWidth !== undefined && Number.isFinite(Number(src.emailLineWidth));
+    const emailLineWidth = clamp(
+      hasEmailLineWidth ? Number(src.emailLineWidth) : (hasLineWidth ? lineWidth : DEFAULT_SETTINGS.emailLineWidth),
+      0,
+      4
+    );
     return {
       enabled: typeof src.enabled === "boolean" ? src.enabled : DEFAULT_SETTINGS.enabled,
       showHeaderButton: typeof src.showHeaderButton === "boolean" ? src.showHeaderButton : DEFAULT_SETTINGS.showHeaderButton,
@@ -512,7 +651,8 @@
       shadeOffset: clamp(Number.isFinite(Number(src.shadeOffset)) ? Number(src.shadeOffset) : DEFAULT_SETTINGS.shadeOffset, -25, 25),
       ...colors,
       lineOpacity: clamp(Number.isFinite(Number(src.lineOpacity)) ? Number(src.lineOpacity) : DEFAULT_SETTINGS.lineOpacity, 0, 1),
-      lineWidth: clamp(Number.isFinite(Number(src.lineWidth)) ? Number(src.lineWidth) : DEFAULT_SETTINGS.lineWidth, 0, 4),
+      lineWidth,
+      emailLineWidth,
       cornerRadius: clamp(Number.isFinite(Number(src.cornerRadius)) ? Number(src.cornerRadius) : DEFAULT_SETTINGS.cornerRadius, 0, 24),
       emailGap: clamp(Number.isFinite(Number(src.emailGap)) ? Number(src.emailGap) : DEFAULT_SETTINGS.emailGap, 0, 18),
       rowPaddingY: clamp(Number.isFinite(Number(src.rowPaddingY)) ? Number(src.rowPaddingY) : DEFAULT_SETTINGS.rowPaddingY, 2, 18),
@@ -531,6 +671,11 @@
         Number.isFinite(Number(src.sidebarCountScale)) ? Number(src.sidebarCountScale) : DEFAULT_SETTINGS.sidebarCountScale,
         85,
         175
+      ),
+      composeBtnScale: clamp(
+        Number.isFinite(Number(src.composeBtnScale)) ? Number(src.composeBtnScale) : DEFAULT_SETTINGS.composeBtnScale,
+        75,
+        150
       ),
       unreadUseAccentColor: typeof src.unreadUseAccentColor === "boolean"
         ? src.unreadUseAccentColor
@@ -561,7 +706,7 @@
    */
   function applyThemeColors(settings, sourceColors, presetId) {
     const base = sanitizeSettings(settings);
-    const colors = extractThemeColors(sourceColors, base);
+    const colors = extractThemeColors(sourceColors, DEFAULT_SETTINGS);
     return sanitizeSettings({
       ...base,
       preset: typeof presetId === "string" && presetId ? presetId : "custom",
@@ -588,21 +733,22 @@
     const ACCENT_DARK_LUM_THRESHOLD = 0.19;
     const accentIsDark = getLuminance(s.accentColor) <= ACCENT_DARK_LUM_THRESHOLD;
     const contrastInkFor = (bgHex) => (getLuminance(bgHex) > ACCENT_DARK_LUM_THRESHOLD ? "#101216" : "#ffffff");
-    const headerText = headerIsDark === isDark
+    const headerText = s.headerText || (headerIsDark === isDark
       ? s.textPrimary
-      : (headerIsDark ? "#e6e9ef" : "#1f2328");
-    const activePill = sidebarIsDark
+      : (headerIsDark ? "#e6e9ef" : "#1f2328"));
+    const activePill = s.bgPill || (sidebarIsDark
       ? mixHex(sidebar, s.accentColor, 0.28)
-      : mixHex(sidebar, s.accentColor, 0.22);
-    const selectedRow = isDark
+      : mixHex(sidebar, s.accentColor, 0.22));
+    const selectedRow = s.bgSelected || (isDark
       ? mixHex(surface, s.accentColor, 0.24)
-      : mixHex(surface, s.accentColor, 0.18);
-    const inputBg = isDark
+      : mixHex(surface, s.accentColor, 0.18));
+    const inputBg = s.bgInput || (isDark
       ? shiftLightness(surface, 5)
-      : shiftLightness(surface, -3);
-    const chipBg = isDark
+      : shiftLightness(surface, -3));
+    const chipBg = s.bgChip || (isDark
       ? shiftLightness(surface, 8)
-      : shiftLightness(surface, -6);
+      : shiftLightness(surface, -6));
+    const accentText = s.accentText || contrastInkFor(s.accentColor);
 
     const lineRgba = hexToRgba(s.lineColor, s.lineOpacity);
     const radius = s.cornerRadius;
@@ -625,6 +771,7 @@
       hasSidebarFontScale: s.sidebarFontScale !== 100,
       hasSidebarIconScale: s.sidebarIconScale !== 100,
       hasSidebarCountScale: s.sidebarCountScale !== 100,
+      hasComposeBtnScale: s.composeBtnScale !== 100,
       hasUnreadStripe: s.unreadStripeWidth > 0,
       hasUnreadDot: s.unreadDot,
       unreadTimeMode: s.unreadTimeMode,
@@ -649,7 +796,7 @@
         "--gmc-sidebar-icon-filter": hexToCssFilter(s.sidebarIconColor),
         "--gmc-sidebar-icon-scale": (s.sidebarIconScale / 100).toFixed(3),
         "--gmc-accent": s.accentColor,
-        "--gmc-accent-text": contrastInkFor(s.accentColor),
+        "--gmc-accent-text": accentText,
         "--gmc-unread-accent": unreadAccent,
         "--gmc-unread-accent-text": contrastInkFor(unreadAccent),
         "--gmc-unread-stripe-width": `${s.unreadStripeWidth}px`,
@@ -657,6 +804,7 @@
         "--gmc-unread-time-pill": unreadTimePill,
         "--gmc-line-color": lineRgba,
         "--gmc-line-width": `${s.lineWidth}px`,
+        "--gmc-email-line-width": `${s.emailLineWidth}px`,
         "--gmc-radius": `${radius}px`,
         "--gmc-radius-sm": `${radiusSm}px`,
         "--gmc-radius-lg": `${radiusLg}px`,
@@ -664,7 +812,8 @@
         "--gmc-row-py": `${s.rowPaddingY}px`,
         "--gmc-font-scale": `${s.fontScale}%`,
         "--gmc-sidebar-font-size": `${((14 * s.sidebarFontScale) / 100).toFixed(2)}px`,
-        "--gmc-sidebar-count-size": `${((12 * s.sidebarCountScale) / 100).toFixed(2)}px`
+        "--gmc-sidebar-count-size": `${((12 * s.sidebarCountScale) / 100).toFixed(2)}px`,
+        "--gmc-compose-btn-scale": (s.composeBtnScale / 100).toFixed(3)
       }
     };
   }
@@ -822,6 +971,8 @@
     sanitizeSettings,
     computeThemeTokens,
     createLogoSvg,
+    normalizeHex,
+    computeShade,
     shiftLightness,
     getLuminance,
     hexToRgba,

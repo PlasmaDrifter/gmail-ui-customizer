@@ -27,6 +27,10 @@
       padding: 0;
     }
 
+    [hidden] {
+      display: none !important;
+    }
+
     .backdrop {
       position: fixed;
       inset: 0;
@@ -49,6 +53,10 @@
       display: flex;
       flex-direction: column;
       overflow: hidden;
+    }
+
+    .dialog:focus {
+      outline: none;
     }
 
     .header {
@@ -97,6 +105,16 @@
       background: rgba(110, 168, 254, 0.16);
       color: #8bb9fe;
       border: 1px solid rgba(110, 168, 254, 0.35);
+    }
+
+    .version-pill {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #252b38;
+      color: #c5cedd;
+      border: 1px solid #353d4e;
     }
 
     .header-controls {
@@ -316,7 +334,7 @@
 
     .preset-grid {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(2, 1fr);
       gap: 6px;
     }
 
@@ -573,10 +591,6 @@
       gap: 8px 12px;
     }
 
-    .control-row-wide {
-      grid-column: 1 / -1;
-    }
-
     .control-label-group {
       display: flex;
       align-items: center;
@@ -588,7 +602,7 @@
     }
 
 
-    input[type="range"] {
+    input[type="range"]:not(.shade-slider) {
       width: 100%;
       accent-color: #6ea8fe;
       cursor: pointer;
@@ -602,33 +616,51 @@
       gap: 8px;
     }
 
-    .color-picker-wrap {
-      display: flex;
+    .swatch-btn {
+      display: inline-flex;
       align-items: center;
       gap: 7px;
+      padding: 3px 8px 3px 4px;
+      background: #252b38;
+      border: 1px solid #353d4e;
+      border-radius: 7px;
+      cursor: pointer;
+      font: inherit;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .swatch-btn:hover,
+    .swatch-btn.active {
+      border-color: #6ea8fe;
+      box-shadow: 0 0 0 2px rgba(110, 168, 254, 0.24);
+    }
+
+    .swatch-preview {
+      display: inline-block;
+      width: 24px;
+      height: 18px;
+      border-radius: 4px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      flex-shrink: 0;
     }
 
     .hex-code {
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-size: 11px;
-      color: #9ba5b8;
+      color: #dce2ec;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
     }
 
-    input[type="color"] {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 26px;
-      height: 20px;
-      border: 1px solid #3a4355;
-      border-radius: 5px;
-      background: none;
-      cursor: pointer;
-      padding: 1px;
+    .inline-color-cell {
+      gap: 6px;
+      align-self: center;
     }
 
-    input[type="color"]::-moz-color-swatch {
-      border: none;
-      border-radius: 3px;
+    .inline-color-cell label {
+      font-size: 11.5px;
+      color: #dce2ec;
+      white-space: nowrap;
     }
 
     .color-grid {
@@ -641,24 +673,228 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      width: 100%;
       padding: 4px 7px;
       background: #252b38;
       border: 1px solid #353d4e;
       border-radius: 7px;
       cursor: pointer;
+      font: inherit;
+      text-align: left;
+      transition: border-color 0.15s, box-shadow 0.15s;
     }
 
-    .color-cell:hover {
+    .color-cell:hover,
+    .color-cell.active {
       border-color: #6ea8fe;
     }
 
-    .color-cell-wide {
-      grid-column: 1 / -1;
+    .color-cell.active {
+      box-shadow: 0 0 0 2px rgba(110, 168, 254, 0.24);
+    }
+
+    .color-cell .swatch-preview {
+      width: 26px;
+      height: 20px;
     }
 
     .color-name {
       font-size: 11px;
       color: #e7ebf2;
+    }
+
+    #gmc-color-popover.color-popover {
+      position: fixed;
+      z-index: 5;
+      width: 340px;
+      max-width: calc(100vw - 24px);
+      background: #222733;
+      border: 1px solid #353d4e;
+      border-radius: 12px;
+      padding: 12px 14px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65), 0 0 1px rgba(255, 255, 255, 0.2);
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    #gmc-color-popover.hidden {
+      display: none !important;
+    }
+
+    .color-popover-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      padding-bottom: 8px;
+    }
+
+    .color-popover-title {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #8bb9fe;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .color-popover-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .color-popover-btn {
+      background: none;
+      border: 1px solid transparent;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: all 0.12s ease;
+      line-height: 1.2;
+    }
+
+    .color-popover-cancel {
+      color: #9ba5b8;
+      border-color: #353d4e;
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .color-popover-cancel:hover {
+      color: #f0828b;
+      border-color: #e06c75;
+      background: rgba(224, 108, 117, 0.14);
+    }
+
+    .color-popover-done {
+      color: #ffffff;
+      background: #4e8df5;
+      border-color: #6ea8fe;
+    }
+
+    .color-popover-done:hover {
+      filter: brightness(1.12);
+    }
+
+    .custom-chips-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .color-chip {
+      flex: 1;
+      height: 24px;
+      border-radius: 5px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+      padding: 0;
+      outline: none;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+    }
+
+    .color-chip:hover {
+      transform: translateY(-2px) scale(1.1);
+      box-shadow: 0 0 0 1.5px #ffffff, 0 3px 8px rgba(0, 0, 0, 0.4);
+    }
+
+    .color-chip.active {
+      box-shadow: 0 0 0 2.5px #ffffff, 0 0 8px rgba(0, 0, 0, 0.8);
+      transform: scale(1.08);
+    }
+
+    .picker-bottom-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .custom-preview-dot {
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      background: #6ea8fe;
+      flex-shrink: 0;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.45);
+    }
+
+    .shade-slider-track {
+      flex: 1;
+      display: flex;
+      align-items: center;
+    }
+
+    .shade-slider {
+      width: 100%;
+      height: 10px;
+      border-radius: 5px;
+      appearance: none;
+      -webkit-appearance: none;
+      background: linear-gradient(to right, #000000 0%, #6ea8fe 50%, #ffffff 100%);
+      outline: none;
+      cursor: pointer;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .shade-slider::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2px solid #14161b;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+      cursor: pointer;
+    }
+
+    .shade-slider::-webkit-slider-thumb {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2px solid #14161b;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+      cursor: pointer;
+    }
+
+    .custom-hex-box {
+      display: flex;
+      align-items: center;
+      background: #161920;
+      border: 1px solid #353d4e;
+      border-radius: 5px;
+      padding: 4px 7px;
+      width: 82px;
+      flex-shrink: 0;
+    }
+
+    .custom-hex-box:focus-within {
+      border-color: #6ea8fe;
+    }
+
+    .custom-hex-prefix {
+      color: #8f9bb0;
+      font-size: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      margin-right: 3px;
+    }
+
+    .custom-hex-input {
+      background: none;
+      border: none;
+      color: #e7ebf2;
+      font-size: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      width: 100%;
+      outline: none;
+      text-transform: uppercase;
+      padding: 0;
     }
 
     .status-note {
@@ -802,23 +1038,60 @@
       display: flex;
       align-items: center;
       gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .card-actions .btn {
+      white-space: nowrap;
+      flex-shrink: 0;
     }
   `;
 
-  const COLOR_CELLS = [
-    { key: "bgCanvas", label: "Outer Canvas", wide: false },
-    { key: "bgSidebar", label: "Sidebar", wide: false },
-    { key: "bgHeader", label: "Top Header", wide: false },
-    { key: "bgSurface", label: "Row Surface", wide: false },
-    { key: "bgEmailBody", label: "Email Body", wide: false },
-    { key: "bgUnread", label: "Unread Row", wide: false },
-    { key: "bgHover", label: "Hover Row", wide: false },
-    { key: "accentColor", label: "Accent", wide: false },
-    { key: "textPrimary", label: "Primary Text", wide: false },
-    { key: "textMuted", label: "Muted Text", wide: false },
-    { key: "sidebarText", label: "Sidebar Text", wide: false },
-    { key: "sidebarIconColor", label: "Sidebar Icons", wide: false }
+  const PICKER_BASE_CHIPS = [
+    { hex: "#ef4444", label: "Red" },
+    { hex: "#f97316", label: "Orange" },
+    { hex: "#eab308", label: "Yellow" },
+    { hex: "#84cc16", label: "Lime" },
+    { hex: "#22c55e", label: "Green" },
+    { hex: "#06b6d4", label: "Cyan" },
+    { hex: "#3b82f6", label: "Blue" },
+    { hex: "#9146ff", label: "Purple" },
+    { hex: "#ec4899", label: "Pink" },
+    { hex: "#ffffff", label: "White" }
   ];
+
+  const COLOR_CELLS = [
+    { key: "bgCanvas", label: "Outer Canvas" },
+    { key: "bgSidebar", label: "Sidebar" },
+    { key: "bgHeader", label: "Top Header" },
+    { key: "bgSurface", label: "Row Surface" },
+    { key: "bgEmailBody", label: "Email Body" },
+    { key: "bgUnread", label: "Unread Row" },
+    { key: "bgHover", label: "Hover Row" },
+    { key: "accentColor", label: "Accent" },
+    { key: "textPrimary", label: "Primary Text" },
+    { key: "textMuted", label: "Muted Text" },
+    { key: "sidebarText", label: "Sidebar Text" },
+    { key: "sidebarIconColor", label: "Sidebar Icons" }
+  ];
+
+  const ADVANCED_COLOR_CELLS = [
+    { key: "headerText", label: "Header Text" },
+    { key: "bgInput", label: "Input / Search" },
+    { key: "bgChip", label: "Buttons / Chips" },
+    { key: "bgSelected", label: "Selected Row" },
+    { key: "bgPill", label: "Active Nav Pill" },
+    { key: "accentText", label: "Accent Text" }
+  ];
+
+  const OPTIONAL_TOKEN_MAP = {
+    headerText: "--gmc-header-text",
+    bgInput: "--gmc-bg-input",
+    bgChip: "--gmc-bg-chip",
+    bgSelected: "--gmc-bg-selected",
+    bgPill: "--gmc-bg-pill",
+    accentText: "--gmc-accent-text"
+  };
 
   let hostEl = null;
   let refs = null;
@@ -908,6 +1181,9 @@
           applyBtn.appendChild(swatch);
           applyBtn.appendChild(labelSpan);
           applyBtn.addEventListener("click", () => {
+            if (typeof refs.closeColorPicker === "function") {
+              refs.closeColorPicker();
+            }
             currentSettings = GMC.applyThemeColors(currentSettings, themeItem, themeItem.id);
             refs.statusNote.textContent = `Applied "${themeItem.label}" colors.`;
             emitChange(true);
@@ -962,11 +1238,14 @@
     refs.shadeOffset.input.value = String(s.shadeOffset);
     refs.shadeOffset.badge.textContent = `${sign}${s.shadeOffset}%`;
 
-    refs.lineColor.value = s.lineColor;
-    refs.lineColorHex.textContent = s.lineColor;
+    refs.lineColorSwatch.style.backgroundColor = s.lineColor;
+    refs.lineColorHex.textContent = s.lineColor.toUpperCase();
 
     refs.lineWidth.input.value = String(s.lineWidth);
     refs.lineWidth.badge.textContent = `${s.lineWidth} px`;
+
+    refs.emailLineWidth.input.value = String(s.emailLineWidth);
+    refs.emailLineWidth.badge.textContent = `${s.emailLineWidth} px`;
 
     const opacityPct = Math.round(s.lineOpacity * 100);
     refs.lineOpacity.input.value = String(opacityPct);
@@ -993,15 +1272,24 @@
     refs.sidebarCountScale.input.value = String(s.sidebarCountScale);
     refs.sidebarCountScale.badge.textContent = `${s.sidebarCountScale}%`;
 
-    for (const [key, input] of Object.entries(refs.colorInputs)) {
-      input.value = s[key];
+    refs.composeBtnScale.input.value = String(s.composeBtnScale);
+    refs.composeBtnScale.badge.textContent = `${s.composeBtnScale}%`;
+
+    for (const [key, swatch] of Object.entries(refs.colorSwatches)) {
+      const tokenVar = OPTIONAL_TOKEN_MAP[key];
+      swatch.style.backgroundColor = s[key] || (tokenVar ? tokens.vars[tokenVar] : "");
+      if (swatch.parentElement) {
+        swatch.parentElement.title = s[key]
+          ? s[key].toUpperCase()
+          : (tokenVar ? "Auto (computed from theme)" : "");
+      }
     }
 
     // Unread Emails tab controls & live preview
     const activeUnreadColor = tokens.vars["--gmc-unread-accent"];
     refs.unreadUseAccent.checked = s.unreadUseAccentColor;
-    refs.unreadColorInput.value = activeUnreadColor;
-    refs.unreadColorHex.textContent = activeUnreadColor;
+    refs.unreadColorSwatch.style.backgroundColor = activeUnreadColor;
+    refs.unreadColorHex.textContent = activeUnreadColor.toUpperCase();
 
     refs.unreadBgBoost.input.value = String(s.unreadBgBoost);
     refs.unreadBgBoost.badge.textContent = `+${s.unreadBgBoost}%`;
@@ -1042,7 +1330,7 @@
     }
   }
 
-  function setupDragging(headerEl, dialogEl) {
+  function setupDragging(headerEl, dialogEl, onDragStart) {
     let dragging = false;
     let startX = 0;
     let startY = 0;
@@ -1053,6 +1341,9 @@
     headerEl.addEventListener("pointerdown", (e) => {
       if (e.button !== 0 || e.target.closest("button, label, input")) {
         return;
+      }
+      if (typeof onDragStart === "function") {
+        onDragStart();
       }
       const rect = dialogEl.getBoundingClientRect();
       const baseLeft = rect.left - dragOffset.x;
@@ -1102,13 +1393,6 @@
     host.id = HOST_ID;
 
     // Prevent Gmail hotkeys (c/e/j/k/etc.) from triggering while interacting with modal.
-    host.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        closeModal();
-      }
-      e.stopPropagation();
-    });
     host.addEventListener("keyup", (e) => e.stopPropagation());
     host.addEventListener("keypress", (e) => e.stopPropagation());
 
@@ -1118,17 +1402,309 @@
 
     const backdrop = makeEl("div", "backdrop");
     let backdropPressStarted = false;
+    let popoverDismissedOnPress = false;
+
+    const colorPopover = makeEl("div", "color-popover hidden");
+    colorPopover.id = "gmc-color-popover";
+    colorPopover.setAttribute("role", "dialog");
+    colorPopover.setAttribute("aria-label", "Color Picker");
+
+    const popoverHeader = makeEl("div", "color-popover-header");
+    const popoverTitle = makeEl("span", "color-popover-title", "Color Picker");
+    const popoverActions = makeEl("div", "color-popover-header-actions");
+    const popoverCancelBtn = makeEl("button", "color-popover-btn color-popover-cancel", "Cancel");
+    popoverCancelBtn.type = "button";
+    popoverCancelBtn.id = "gmcColorPopoverCancel";
+    popoverCancelBtn.title = "Revert and close";
+    const popoverDoneBtn = makeEl("button", "color-popover-btn color-popover-done", "Done");
+    popoverDoneBtn.type = "button";
+    popoverDoneBtn.id = "gmcColorPopoverDone";
+    popoverDoneBtn.title = "Confirm and close";
+    popoverActions.appendChild(popoverCancelBtn);
+    popoverActions.appendChild(popoverDoneBtn);
+    popoverHeader.appendChild(popoverTitle);
+    popoverHeader.appendChild(popoverActions);
+
+    const chipsRow = makeEl("div", "custom-chips-row");
+    const chipButtons = [];
+    for (const chipDef of PICKER_BASE_CHIPS) {
+      const chipBtn = makeEl("button", "color-chip");
+      chipBtn.type = "button";
+      chipBtn.dataset.color = chipDef.hex;
+      chipBtn.title = chipDef.label;
+      chipBtn.setAttribute("aria-label", chipDef.label);
+      chipBtn.style.backgroundColor = chipDef.hex;
+      chipsRow.appendChild(chipBtn);
+      chipButtons.push(chipBtn);
+    }
+
+    const pickerBottomRow = makeEl("div", "picker-bottom-row");
+    const pickerPreviewDot = makeEl("span", "custom-preview-dot");
+    pickerPreviewDot.id = "gmcPickerPreviewDot";
+    pickerPreviewDot.title = "Current shade preview";
+    const shadeTrack = makeEl("div", "shade-slider-track");
+    const shadeSlider = makeEl("input", "shade-slider");
+    shadeSlider.type = "range";
+    shadeSlider.id = "gmcCustomShadeSlider";
+    shadeSlider.min = "0";
+    shadeSlider.max = "100";
+    shadeSlider.value = "50";
+    shadeSlider.title = "Drag left for darker shades, right for lighter shades";
+    shadeTrack.appendChild(shadeSlider);
+
+    const customHexBox = makeEl("div", "custom-hex-box");
+    customHexBox.appendChild(makeEl("span", "custom-hex-prefix", "#"));
+    const customHexInput = makeEl("input", "custom-hex-input");
+    customHexInput.type = "text";
+    customHexInput.id = "gmcCustomHexInput";
+    customHexInput.maxLength = 6;
+    customHexInput.placeholder = "8AADF4";
+    customHexInput.spellcheck = false;
+    customHexInput.title = "Hex code";
+    customHexBox.appendChild(customHexInput);
+
+    pickerBottomRow.appendChild(pickerPreviewDot);
+    pickerBottomRow.appendChild(shadeTrack);
+    pickerBottomRow.appendChild(customHexBox);
+
+    colorPopover.appendChild(popoverHeader);
+    colorPopover.appendChild(chipsRow);
+    colorPopover.appendChild(pickerBottomRow);
+
+    let activePicker = null;
+    const isPopoverOpen = () => !colorPopover.classList.contains("hidden");
+
+    const syncPopoverUi = (cleanHex, baseHex, shadeVal) => {
+      pickerPreviewDot.style.backgroundColor = cleanHex;
+      if (shadow.activeElement !== customHexInput) {
+        customHexInput.value = cleanHex.slice(1).toUpperCase();
+      }
+      if (baseHex) {
+        const cleanBase = GMC.normalizeHex(baseHex, cleanHex);
+        shadeSlider.style.background = `linear-gradient(to right, #000000 0%, ${cleanBase} 50%, #ffffff 100%)`;
+        if (shadow.activeElement !== shadeSlider && shadeVal !== undefined) {
+          shadeSlider.value = String(shadeVal);
+        }
+      }
+      const lowerHex = cleanHex.toLowerCase();
+      for (const chipBtn of chipButtons) {
+        chipBtn.classList.toggle("active", (chipBtn.dataset.color || "").toLowerCase() === lowerHex);
+      }
+    };
+
+    const closeColorPicker = () => {
+      const needsFlush = Boolean(activePicker && activePicker.pendingFlush);
+      colorPopover.classList.add("hidden");
+      if (activePicker && activePicker.triggerEl) {
+        activePicker.triggerEl.classList.remove("active");
+      }
+      activePicker = null;
+      if (needsFlush) {
+        emitChange(true);
+      }
+    };
+
+    const cancelColorPicker = () => {
+      const picker = activePicker;
+      activePicker = null;
+      colorPopover.classList.add("hidden");
+      if (picker && picker.triggerEl) {
+        picker.triggerEl.classList.remove("active");
+      }
+      if (picker && typeof picker.restoreSnapshot === "function") {
+        picker.restoreSnapshot(picker.snapshot);
+      }
+    };
+
+    const positionColorPopover = (triggerEl) => {
+      const rect = triggerEl.getBoundingClientRect();
+      const vw = globalScope.innerWidth || document.documentElement.clientWidth || 1024;
+      const vh = globalScope.innerHeight || document.documentElement.clientHeight || 768;
+      const popoverW = colorPopover.offsetWidth || 340;
+      const popoverH = colorPopover.offsetHeight || 128;
+
+      let left = rect.left + rect.width / 2 - popoverW / 2;
+      if (left + popoverW > vw - 12) {
+        left = vw - popoverW - 12;
+      }
+      if (left < 12) {
+        left = 12;
+      }
+      let top = rect.bottom + 6;
+      if (top + popoverH > vh - 12) {
+        top = Math.max(12, rect.top - popoverH - 6);
+      }
+      colorPopover.style.left = `${Math.round(left)}px`;
+      colorPopover.style.top = `${Math.round(top)}px`;
+    };
+
+    const openColorPicker = (triggerEl, cfg) => {
+      if (activePicker && activePicker.triggerEl === triggerEl && isPopoverOpen()) {
+        closeColorPicker();
+        return;
+      }
+      if (activePicker && activePicker.triggerEl) {
+        activePicker.triggerEl.classList.remove("active");
+      }
+
+      const initialColor = GMC.normalizeHex(cfg.getCurrentColor(), "#8aadf4");
+      activePicker = {
+        triggerEl,
+        label: cfg.label || "Color Picker",
+        snapshot: cfg.getSnapshot(),
+        baseColor: initialColor,
+        currentColor: initialColor,
+        shade: 50,
+        pendingFlush: false,
+        applyColor: cfg.applyColor,
+        restoreSnapshot: cfg.restoreSnapshot
+      };
+
+      triggerEl.classList.add("active");
+      popoverTitle.textContent = activePicker.label;
+      colorPopover.classList.remove("hidden");
+      if (shadow.activeElement === customHexInput || shadow.activeElement === shadeSlider) {
+        shadow.activeElement.blur();
+      }
+      syncPopoverUi(initialColor, initialColor, 50);
+      positionColorPopover(triggerEl);
+    };
+
+    const applyPickerSelection = (rawHex, nextBaseHex, shadeVal, immediate) => {
+      if (!activePicker) {
+        return;
+      }
+      const cleanHex = GMC.normalizeHex(rawHex, activePicker.currentColor);
+      activePicker.currentColor = cleanHex;
+      if (nextBaseHex) {
+        activePicker.baseColor = GMC.normalizeHex(nextBaseHex, cleanHex);
+      }
+      if (shadeVal !== undefined) {
+        activePicker.shade = shadeVal;
+      }
+      syncPopoverUi(cleanHex, activePicker.baseColor, activePicker.shade);
+      activePicker.pendingFlush = !immediate;
+      activePicker.applyColor(cleanHex, immediate);
+    };
+
+    const bindColorTrigger = (triggerEl, cfg) => {
+      triggerEl.dataset.gmcColorTrigger = "true";
+      triggerEl.addEventListener("click", (e) => {
+        e.stopPropagation();
+        openColorPicker(triggerEl, cfg);
+      });
+    };
+
+    for (const chipBtn of chipButtons) {
+      chipBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const col = chipBtn.dataset.color || "#ffffff";
+        applyPickerSelection(col, col, 50, true);
+      });
+    }
+
+    shadeSlider.addEventListener("input", () => {
+      if (!activePicker) {
+        return;
+      }
+      const val = Number(shadeSlider.value);
+      const shaded = GMC.computeShade(activePicker.baseColor, val);
+      applyPickerSelection(shaded, activePicker.baseColor, val, false);
+    });
+
+    shadeSlider.addEventListener("change", () => {
+      if (!activePicker) {
+        return;
+      }
+      const val = Number(shadeSlider.value);
+      const shaded = GMC.computeShade(activePicker.baseColor, val);
+      applyPickerSelection(shaded, activePicker.baseColor, val, true);
+    });
+
+    customHexInput.addEventListener("input", () => {
+      if (!activePicker) {
+        return;
+      }
+      const cleanRaw = customHexInput.value.replace(/[^0-9a-fA-F]/g, "").slice(0, 6);
+      customHexInput.value = cleanRaw.toUpperCase();
+      if (cleanRaw.length === 3 || cleanRaw.length === 6) {
+        const fullHex = GMC.normalizeHex(`#${cleanRaw}`, "");
+        if (fullHex) {
+          applyPickerSelection(fullHex, fullHex, 50, false);
+        }
+      }
+    });
+
+    customHexInput.addEventListener("blur", () => {
+      if (activePicker) {
+        customHexInput.value = activePicker.currentColor.slice(1).toUpperCase();
+      }
+    });
+
+    customHexInput.addEventListener("keydown", (e) => {
+      e.stopPropagation();
+      if (e.key === "Enter") {
+        e.preventDefault();
+        if (activePicker) {
+          const cleanRaw = customHexInput.value.replace(/[^0-9a-fA-F]/g, "").slice(0, 6);
+          const fullHex = cleanRaw.length === 3 || cleanRaw.length === 6 ? GMC.normalizeHex(`#${cleanRaw}`, "") : "";
+          if (fullHex) {
+            applyPickerSelection(fullHex, fullHex, 50, true);
+          }
+        }
+        closeColorPicker();
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        closeColorPicker();
+      }
+    });
+    customHexInput.addEventListener("keyup", (e) => e.stopPropagation());
+    customHexInput.addEventListener("keypress", (e) => e.stopPropagation());
+
+    popoverCancelBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      cancelColorPicker();
+    });
+
+    popoverDoneBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      closeColorPicker();
+    });
+
+    // Handle Esc (close open color popover first, otherwise close modal) and stop Gmail hotkeys
+    host.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        if (isPopoverOpen()) {
+          closeColorPicker();
+        } else {
+          closeModal();
+        }
+      }
+      e.stopPropagation();
+    });
+
     backdrop.addEventListener("pointerdown", (e) => {
-      backdropPressStarted = e.target === backdrop;
+      const target = e.target;
+      const insidePopover = colorPopover.contains(target);
+      const insideTrigger = Boolean(target && typeof target.closest === "function" && target.closest('[data-gmc-color-trigger="true"]'));
+      popoverDismissedOnPress = false;
+      if (isPopoverOpen() && !insidePopover && !insideTrigger) {
+        closeColorPicker();
+        popoverDismissedOnPress = true;
+      }
+      backdropPressStarted = !popoverDismissedOnPress && target === backdrop;
     });
     backdrop.addEventListener("click", (e) => {
-      if (backdropPressStarted && e.target === backdrop) {
+      if (!popoverDismissedOnPress && backdropPressStarted && e.target === backdrop) {
         closeModal();
       }
       backdropPressStarted = false;
+      popoverDismissedOnPress = false;
     });
 
     const dialog = makeEl("div", "dialog");
+    dialog.tabIndex = -1;
     dialog.setAttribute("role", "dialog");
     dialog.setAttribute("aria-label", "Gmail UI Customizer Settings");
 
@@ -1142,9 +1718,19 @@
         : "";
     logo.alt = "Gmail UI Customizer";
     const title = makeEl("span", "title", "Gmail UI Customizer");
+    const extManifest =
+      typeof browser !== "undefined" &&
+      browser.runtime &&
+      typeof browser.runtime.getManifest === "function"
+        ? browser.runtime.getManifest()
+        : null;
+    const extVersion = extManifest && typeof extManifest.version === "string" ? extManifest.version.trim() : "";
     const livePill = makeEl("span", "live-pill", "Live");
     titleGroup.appendChild(logo);
     titleGroup.appendChild(title);
+    if (extVersion) {
+      titleGroup.appendChild(makeEl("span", "version-pill", `v${extVersion}`));
+    }
     titleGroup.appendChild(livePill);
 
     const headerControls = makeEl("div", "header-controls");
@@ -1181,7 +1767,7 @@
 
     header.appendChild(titleGroup);
     header.appendChild(headerControls);
-    setupDragging(header, dialog);
+    setupDragging(header, dialog, closeColorPicker);
 
     // Three-tab body switcher: Themes & Colors | Layout | Unread Emails
     const tabsBar = makeEl("div", "tabs-bar");
@@ -1210,6 +1796,7 @@
     unreadPanel.dataset.tabPanel = "unread";
 
     const setActiveTab = (tabId) => {
+      closeColorPicker();
       activeTab = tabId === "layout" || tabId === "unread" ? tabId : "themes";
       themesTabBtn.classList.toggle("active", activeTab === "themes");
       layoutTabBtn.classList.toggle("active", activeTab === "layout");
@@ -1251,6 +1838,7 @@
       btn.appendChild(swatch);
       btn.appendChild(name);
       btn.addEventListener("click", () => {
+        closeColorPicker();
         currentSettings = GMC.applyThemeColors(currentSettings, preset, key);
         statusNote.textContent = `Applied "${preset.label}" colors (layout settings preserved).`;
         emitChange(true);
@@ -1375,29 +1963,48 @@
     const linesHeader = makeEl("div", "card-header");
     linesHeader.appendChild(makeEl("span", "card-title", "GUI Lines"));
 
-    const lineColorRow = makeEl("div", "inline-color-row");
-    const lineColorLabel = makeEl("label", "", "Line Color");
-    lineColorLabel.htmlFor = "gmcLineColor";
-    const linePickerWrap = makeEl("div", "color-picker-wrap");
-    const lineColorInput = makeEl("input");
-    lineColorInput.type = "color";
-    lineColorInput.id = "gmcLineColor";
-    const lineColorHex = makeEl("span", "hex-code");
-    lineColorInput.addEventListener("input", () => {
-      currentSettings.lineColor = lineColorInput.value;
-      currentSettings.preset = "custom";
-      emitChange(false);
-    });
-    linePickerWrap.appendChild(lineColorInput);
-    linePickerWrap.appendChild(lineColorHex);
-    lineColorRow.appendChild(lineColorLabel);
-    lineColorRow.appendChild(linePickerWrap);
-
-    const lineWidth = makeRangeRow("Line Thickness", "gmcLineWidth", 0, 4, 0.5);
+    const lineWidth = makeRangeRow("GUI Thickness", "gmcLineWidth", 0, 4, 0.5);
+    lineWidth.row.title = "Thickness of general GUI lines, panels, and borders";
     lineWidth.input.addEventListener("input", () => {
       currentSettings.lineWidth = Number(lineWidth.input.value);
       emitChange(false);
     });
+
+    const emailLineWidth = makeRangeRow("Email List Lines", "gmcEmailLineWidth", 0, 4, 0.5);
+    emailLineWidth.row.title = "Thickness of border lines between or around email listings";
+    emailLineWidth.input.addEventListener("input", () => {
+      currentSettings.emailLineWidth = Number(emailLineWidth.input.value);
+      emitChange(false);
+    });
+
+    const lineColorCell = makeEl("div", "inline-color-row inline-color-cell");
+    const lineColorLabel = makeEl("label", "", "Line Color");
+    lineColorLabel.htmlFor = "gmcLineColor";
+    const lineColorBtn = makeEl("button", "swatch-btn");
+    lineColorBtn.type = "button";
+    lineColorBtn.id = "gmcLineColor";
+    lineColorBtn.title = "Pick GUI line color";
+    const lineColorSwatch = makeEl("span", "swatch-preview");
+    const lineColorHex = makeEl("span", "hex-code");
+    lineColorBtn.appendChild(lineColorSwatch);
+    lineColorBtn.appendChild(lineColorHex);
+    bindColorTrigger(lineColorBtn, {
+      label: "Line Color",
+      getCurrentColor: () => currentSettings.lineColor,
+      getSnapshot: () => ({ color: currentSettings.lineColor, preset: currentSettings.preset }),
+      applyColor: (hex, immediate) => {
+        currentSettings.lineColor = hex;
+        currentSettings.preset = "custom";
+        emitChange(immediate);
+      },
+      restoreSnapshot: (snap) => {
+        currentSettings.lineColor = snap.color;
+        currentSettings.preset = snap.preset;
+        emitChange(true);
+      }
+    });
+    lineColorCell.appendChild(lineColorLabel);
+    lineColorCell.appendChild(lineColorBtn);
 
     const lineOpacity = makeRangeRow("Line Opacity", "gmcLineOpacity", 0, 100, 5);
     lineOpacity.input.addEventListener("input", () => {
@@ -1407,19 +2014,20 @@
 
     const lineSliderGrid = makeEl("div", "slider-grid");
     lineSliderGrid.appendChild(lineWidth.row);
+    lineSliderGrid.appendChild(emailLineWidth.row);
+    lineSliderGrid.appendChild(lineColorCell);
     lineSliderGrid.appendChild(lineOpacity.row);
 
     linesCard.appendChild(linesHeader);
-    linesCard.appendChild(lineColorRow);
     linesCard.appendChild(lineSliderGrid);
 
-    // Left Card 4: Top Bar Shortcut Toggle
+    // Left Card 4: Top Bar Settings Shortcut Toggle
     const shortcutCard = makeEl("div", "card");
     const shortcutRow = makeEl("div", "toggle-row");
-    const shortcutLabel = makeEl("label", "toggle-label", "Top Bar Button (next to Settings)");
+    const shortcutLabel = makeEl("label", "toggle-label", "Show Settings Button in Top Bar");
     shortcutLabel.htmlFor = "gmcShowHeaderBtn";
     const shortcutSwitch = makeEl("label", "switch");
-    shortcutSwitch.title = "Show or hide the Customizer button next to Gmail's Options gear";
+    shortcutSwitch.title = "Show or hide the extension Settings button next to Gmail's Settings gear";
     const showHeaderBtnInput = makeEl("input");
     showHeaderBtnInput.type = "checkbox";
     showHeaderBtnInput.id = "gmcShowHeaderBtn";
@@ -1451,9 +2059,14 @@
     });
 
     const sidebarIconScale = makeRangeRow("Sidebar Icons", "gmcSidebarIconScale", 85, 150, 5);
-    sidebarIconScale.row.classList.add("control-row-wide");
     sidebarIconScale.input.addEventListener("input", () => {
       currentSettings.sidebarIconScale = Number(sidebarIconScale.input.value);
+      emitChange(false);
+    });
+
+    const composeBtnScale = makeRangeRow("Compose Button", "gmcComposeBtnScale", 75, 150, 5);
+    composeBtnScale.input.addEventListener("input", () => {
+      currentSettings.composeBtnScale = Number(composeBtnScale.input.value);
       emitChange(false);
     });
 
@@ -1461,6 +2074,7 @@
     sidebarScaleGrid.appendChild(sidebarFontScale.row);
     sidebarScaleGrid.appendChild(sidebarCountScale.row);
     sidebarScaleGrid.appendChild(sidebarIconScale.row);
+    sidebarScaleGrid.appendChild(composeBtnScale.row);
     sidebarScaleCard.appendChild(sidebarScaleHeader);
     sidebarScaleCard.appendChild(sidebarScaleGrid);
 
@@ -1506,10 +2120,19 @@
     const colorsCard = makeEl("div", "card");
     const colorsHeader = makeEl("div", "card-header");
     colorsHeader.appendChild(makeEl("span", "card-title", "Custom Surface & Text Colors"));
+    const colorsActions = makeEl("div", "card-actions");
+    const moreColorsBtn = makeEl("button", "btn", "More Colors");
+    moreColorsBtn.type = "button";
+    moreColorsBtn.title = "Customize additional GUI and text colors";
+    const resetMoreColorsBtn = makeEl("button", "btn", "Auto");
+    resetMoreColorsBtn.type = "button";
+    resetMoreColorsBtn.title = "Reset extra GUI and text colors to automatic theme values";
+    resetMoreColorsBtn.hidden = true;
     const autoContrastBtn = makeEl("button", "btn", "Auto Text");
     autoContrastBtn.type = "button";
     autoContrastBtn.title = "Match text colors for readability against your chosen background";
     autoContrastBtn.addEventListener("click", () => {
+      closeColorPicker();
       const surfaceShifted = GMC.shiftLightness(currentSettings.bgSurface, currentSettings.shadeOffset);
       const sidebarShifted = GMC.shiftLightness(currentSettings.bgSidebar, currentSettings.shadeOffset);
       const isDark = GMC.getLuminance(surfaceShifted) < 0.42;
@@ -1518,28 +2141,94 @@
       currentSettings.textMuted = isDark ? "#9aa3b2" : "#59636e";
       currentSettings.sidebarText = sidebarIsDark ? "#dce2ec" : "#24201b";
       currentSettings.sidebarIconColor = currentSettings.sidebarText;
+      currentSettings.headerText = "";
+      currentSettings.accentText = "";
       currentSettings.preset = "custom";
       emitChange(true);
     });
-    colorsHeader.appendChild(autoContrastBtn);
+    colorsActions.appendChild(moreColorsBtn);
+    colorsActions.appendChild(resetMoreColorsBtn);
+    colorsActions.appendChild(autoContrastBtn);
+    colorsHeader.appendChild(colorsActions);
 
     const colorGrid = makeEl("div", "color-grid");
-    const colorInputs = {};
-    for (const cellDef of COLOR_CELLS) {
-      const cell = makeEl("label", cellDef.wide ? "color-cell color-cell-wide" : "color-cell");
+    const colorSwatches = {};
+    const coreColorCells = [];
+    const advancedColorCells = [];
+    let showMoreColors = false;
+
+    const buildColorCell = (cellDef, targetList) => {
+      const cell = makeEl("button", "color-cell");
+      cell.type = "button";
+      cell.dataset.colorKey = cellDef.key;
       const name = makeEl("span", "color-name", cellDef.label);
-      const input = makeEl("input");
-      input.type = "color";
-      input.addEventListener("input", () => {
-        currentSettings[cellDef.key] = input.value;
-        currentSettings.preset = "custom";
-        emitChange(false);
+      const swatch = makeEl("span", "swatch-preview");
+      const getEffectiveColor = () => {
+        if (currentSettings[cellDef.key]) {
+          return currentSettings[cellDef.key];
+        }
+        const tokenVar = OPTIONAL_TOKEN_MAP[cellDef.key];
+        if (tokenVar) {
+          return GMC.computeThemeTokens(currentSettings).vars[tokenVar] || "#000000";
+        }
+        return "#000000";
+      };
+      bindColorTrigger(cell, {
+        label: cellDef.label,
+        getCurrentColor: getEffectiveColor,
+        getSnapshot: () => ({ color: currentSettings[cellDef.key], preset: currentSettings.preset }),
+        applyColor: (hex, immediate) => {
+          currentSettings[cellDef.key] = hex;
+          currentSettings.preset = "custom";
+          emitChange(immediate);
+        },
+        restoreSnapshot: (snap) => {
+          currentSettings[cellDef.key] = snap.color;
+          currentSettings.preset = snap.preset;
+          emitChange(true);
+        }
       });
-      colorInputs[cellDef.key] = input;
+      colorSwatches[cellDef.key] = swatch;
       cell.appendChild(name);
-      cell.appendChild(input);
+      cell.appendChild(swatch);
       colorGrid.appendChild(cell);
+      targetList.push(cell);
+    };
+
+    for (const cellDef of COLOR_CELLS) {
+      buildColorCell(cellDef, coreColorCells);
     }
+    for (const cellDef of ADVANCED_COLOR_CELLS) {
+      buildColorCell(cellDef, advancedColorCells);
+    }
+
+    const syncColorGroupVisibility = () => {
+      for (const el of coreColorCells) {
+        el.hidden = showMoreColors;
+      }
+      for (const el of advancedColorCells) {
+        el.hidden = !showMoreColors;
+      }
+      moreColorsBtn.textContent = showMoreColors ? "Core Colors" : "More Colors";
+      resetMoreColorsBtn.hidden = !showMoreColors;
+    };
+    syncColorGroupVisibility();
+
+    moreColorsBtn.addEventListener("click", () => {
+      closeColorPicker();
+      showMoreColors = !showMoreColors;
+      syncColorGroupVisibility();
+    });
+
+    resetMoreColorsBtn.addEventListener("click", () => {
+      closeColorPicker();
+      for (const cellDef of ADVANCED_COLOR_CELLS) {
+        currentSettings[cellDef.key] = "";
+      }
+      currentSettings.preset = "custom";
+      emitChange(true);
+      statusNote.textContent = "Extra GUI & text colors reset to Auto.";
+    });
 
     const statusNote = makeEl("div", "status-note", "Changes apply immediately. Drag the header to reposition.");
 
@@ -1621,20 +2310,34 @@
     const customUnreadRow = makeEl("div", "inline-color-row");
     const customUnreadLabel = makeEl("label", "toggle-label", "Unread Highlight Color");
     customUnreadLabel.htmlFor = "gmcUnreadColor";
-    const customUnreadPicker = makeEl("div", "color-picker-wrap");
-    const unreadColorInput = makeEl("input");
-    unreadColorInput.type = "color";
-    unreadColorInput.id = "gmcUnreadColor";
+    const unreadColorBtn = makeEl("button", "swatch-btn");
+    unreadColorBtn.type = "button";
+    unreadColorBtn.id = "gmcUnreadColor";
+    unreadColorBtn.title = "Pick unread highlight color";
+    const unreadColorSwatch = makeEl("span", "swatch-preview");
     const unreadColorHex = makeEl("span", "hex-code");
-    unreadColorInput.addEventListener("input", () => {
-      currentSettings.unreadUseAccentColor = false;
-      currentSettings.unreadAccentColor = unreadColorInput.value;
-      emitChange(false);
+    unreadColorBtn.appendChild(unreadColorSwatch);
+    unreadColorBtn.appendChild(unreadColorHex);
+    bindColorTrigger(unreadColorBtn, {
+      label: "Unread Highlight Color",
+      getCurrentColor: () => GMC.computeThemeTokens(currentSettings).vars["--gmc-unread-accent"],
+      getSnapshot: () => ({
+        color: currentSettings.unreadAccentColor,
+        useAccent: currentSettings.unreadUseAccentColor
+      }),
+      applyColor: (hex, immediate) => {
+        currentSettings.unreadUseAccentColor = false;
+        currentSettings.unreadAccentColor = hex;
+        emitChange(immediate);
+      },
+      restoreSnapshot: (snap) => {
+        currentSettings.unreadAccentColor = snap.color;
+        currentSettings.unreadUseAccentColor = snap.useAccent;
+        emitChange(true);
+      }
     });
-    customUnreadPicker.appendChild(unreadColorInput);
-    customUnreadPicker.appendChild(unreadColorHex);
     customUnreadRow.appendChild(customUnreadLabel);
-    customUnreadRow.appendChild(customUnreadPicker);
+    customUnreadRow.appendChild(unreadColorBtn);
 
     const unreadBgBoost = makeRangeRow("Unread Background Boost", "gmcUnreadBgBoost", 0, 40, 5);
     unreadBgBoost.input.addEventListener("input", () => {
@@ -1674,6 +2377,7 @@
     unreadBalancedBtn.type = "button";
     unreadBalancedBtn.title = "Apply a clean left bar, dot, accent timestamp, and subtle background boost";
     unreadBalancedBtn.addEventListener("click", () => {
+      closeColorPicker();
       currentSettings.unreadStripeWidth = 3;
       currentSettings.unreadDot = true;
       currentSettings.unreadTimeMode = "accent";
@@ -1685,6 +2389,7 @@
     unreadResetBtn.type = "button";
     unreadResetBtn.title = "Turn off extra unread highlights";
     unreadResetBtn.addEventListener("click", () => {
+      closeColorPicker();
       currentSettings.unreadUseAccentColor = GMC.DEFAULT_SETTINGS.unreadUseAccentColor;
       currentSettings.unreadAccentColor = currentSettings.accentColor;
       currentSettings.unreadStripeWidth = 0;
@@ -1802,6 +2507,7 @@
     dialog.appendChild(tabsBar);
     dialog.appendChild(body);
     backdrop.appendChild(dialog);
+    backdrop.appendChild(colorPopover);
     shadow.appendChild(backdrop);
 
     // Header Actions
@@ -1811,6 +2517,7 @@
     });
 
     resetBtn.addEventListener("click", () => {
+      closeColorPicker();
       currentSettings = GMC.sanitizeSettings({
         ...GMC.DEFAULT_SETTINGS,
         customThemes: currentSettings.customThemes
@@ -1850,6 +2557,7 @@
         const merged = Object.prototype.hasOwnProperty.call(parsed, "customThemes")
           ? parsed
           : { ...parsed, customThemes: currentSettings.customThemes };
+        closeColorPicker();
         currentSettings = GMC.sanitizeSettings(merged);
         statusNote.textContent = "Theme imported.";
         emitChange(true);
@@ -1877,9 +2585,11 @@
       logoBadge,
       logoButtons,
       shadeOffset,
-      lineColor: lineColorInput,
+      lineColorBtn,
+      lineColorSwatch,
       lineColorHex,
       lineWidth,
+      emailLineWidth,
       lineOpacity,
       cornerRadius,
       emailGap,
@@ -1888,9 +2598,11 @@
       sidebarFontScale,
       sidebarIconScale,
       sidebarCountScale,
-      colorInputs,
+      composeBtnScale,
+      colorSwatches,
       unreadUseAccent: unreadUseAccentInput,
-      unreadColorInput,
+      unreadColorBtn,
+      unreadColorSwatch,
       unreadColorHex,
       unreadBgBoost,
       unreadBorderBoost: unreadBorderInput,
@@ -1899,7 +2611,8 @@
       unreadTimeButtons,
       unreadPreviewBox,
       unreadPreviewRow,
-      statusNote
+      statusNote,
+      closeColorPicker
     };
 
     hostEl = host;
@@ -1910,7 +2623,8 @@
     currentSettings = GMC.sanitizeSettings(settings);
     changeCallback = onChange;
 
-    if (!hostEl || !hostEl.isConnected) {
+    const wasClosed = !hostEl || !hostEl.isConnected;
+    if (wasClosed) {
       dragOffset = { x: 0, y: 0 };
       const parent = document.body || document.documentElement;
       if (!parent) {
@@ -1920,6 +2634,9 @@
     }
 
     renderModal();
+    if (wasClosed && refs && refs.dialog) {
+      refs.dialog.focus({ preventScroll: true });
+    }
   }
 
   function closeModal() {

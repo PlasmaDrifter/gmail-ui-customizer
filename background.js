@@ -45,4 +45,5 @@
 
     await browser.tabs.create({ url: "https://mail.google.com/" });
   });
+
 })();
