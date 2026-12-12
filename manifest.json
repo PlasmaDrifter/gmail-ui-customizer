@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Gmail UI Customizer",
-  "version": "1.13",
+  "version": "1.14",
   "description": "Customize Gmail's theme, shades of darkness or custom colors, email body styling, GUI line color and thickness, gap, and corner roundness with an in-page centered settings modal.",
   "permissions": [
     "storage",

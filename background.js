@@ -12,6 +12,14 @@
     }
   }
 
+  async function focusTab(tab) {
+    await browser.tabs.update(tab.id, { active: true });
+    if (typeof tab.windowId === "number") {
+      await browser.windows.update(tab.windowId, { focused: true });
+    }
+  }
+
+  // Toggle the settings modal on the active Gmail tab, focus an open Gmail tab, or open Gmail.
   browser.action.onClicked.addListener(async (activeTab) => {
     if (activeTab && typeof activeTab.id === "number" && activeTab.url && activeTab.url.startsWith("https://mail.google.com/")) {
       await toggleModalOnTab(activeTab.id);
@@ -21,29 +29,19 @@
     try {
       const gmailTabs = await browser.tabs.query({ url: GMAIL_URL_PATTERN });
       for (const target of gmailTabs) {
-        if (typeof target.id !== "number") {
-          continue;
-        }
-        if (await toggleModalOnTab(target.id)) {
-          await browser.tabs.update(target.id, { active: true });
-          if (typeof target.windowId === "number") {
-            await browser.windows.update(target.windowId, { focused: true });
-          }
+        if (typeof target.id === "number" && (await toggleModalOnTab(target.id))) {
+          await focusTab(target);
           return;
         }
       }
       if (gmailTabs.length > 0 && typeof gmailTabs[0].id === "number") {
-        await browser.tabs.update(gmailTabs[0].id, { active: true });
-        if (typeof gmailTabs[0].windowId === "number") {
-          await browser.windows.update(gmailTabs[0].windowId, { focused: true });
-        }
+        await focusTab(gmailTabs[0]);
         return;
       }
     } catch (_err) {
-      // Fallback below opens Gmail if querying tabs fails.
+      // Fallback below opens Gmail if tab querying is unavailable.
     }
 
     await browser.tabs.create({ url: "https://mail.google.com/" });
   });
-
 })();

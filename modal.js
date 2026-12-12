@@ -6,6 +6,10 @@
     return;
   }
 
+  /* ========================================================================
+     1. Constants, Shadow Styles & Color Palette Definitions
+     ======================================================================== */
+
   const HOST_ID = "gmc-settings-modal-host";
 
   const MODAL_CSS = `
@@ -31,6 +35,7 @@
       display: none !important;
     }
 
+    /* Dialog Shell & Header */
     .backdrop {
       position: fixed;
       inset: 0;
@@ -217,6 +222,7 @@
       transform: translateX(16px);
     }
 
+    /* Tabs & Fixed-Geometry Grid Body */
     .tabs-bar {
       display: flex;
       align-items: center;
@@ -263,6 +269,7 @@
       grid-template-rows: max-content;
     }
 
+    /* Overlay all tabs in cell 1/1 so dialog dimensions stay constant across tab switches. */
     .tab-panel {
       grid-area: 1 / 1;
       display: grid;
@@ -321,6 +328,18 @@
       color: #9ba5b8;
     }
 
+    .card-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .card-actions .btn {
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
     .badge {
       font-size: 11px;
       font-weight: 600;
@@ -332,6 +351,7 @@
       white-space: nowrap;
     }
 
+    /* Presets, Saved Themes, Modes & Logos */
     .preset-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
@@ -579,6 +599,7 @@
       fill-opacity: 0.18;
     }
 
+    /* Sliders & Swatch Pickers */
     .control-row {
       display: flex;
       flex-direction: column;
@@ -600,7 +621,6 @@
       color: #dce2ec;
       white-space: nowrap;
     }
-
 
     input[type="range"]:not(.shade-slider) {
       width: 100%;
@@ -703,6 +723,7 @@
       color: #e7ebf2;
     }
 
+    /* Floating Color Picker Popover */
     #gmc-color-popover.color-popover {
       position: fixed;
       z-index: 5;
@@ -903,6 +924,7 @@
       min-height: 15px;
     }
 
+    /* Toggles & Unread Indicators Preview */
     .toggle-row {
       display: flex;
       align-items: center;
@@ -1033,18 +1055,6 @@
       color: var(--gmc-u-accent, #6ea8fe);
       font-weight: 700;
     }
-
-    .card-actions {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-shrink: 0;
-    }
-
-    .card-actions .btn {
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
   `;
 
   const PICKER_BASE_CHIPS = [
@@ -1100,6 +1110,10 @@
   let changeCallback = null;
   let dragOffset = { x: 0, y: 0 };
 
+  /* ========================================================================
+     2. DOM & Control Builders
+     ======================================================================== */
+
   function makeEl(tag, className, text) {
     const el = document.createElement(tag);
     if (className) {
@@ -1111,8 +1125,37 @@
     return el;
   }
 
-  function makeRangeRow(labelText, id, min, max, step) {
+  function makeSwitch(id, titleText, onChange) {
+    const labelEl = makeEl("label", "switch");
+    if (titleText) {
+      labelEl.title = titleText;
+    }
+    const input = makeEl("input");
+    input.type = "checkbox";
+    if (id) {
+      input.id = id;
+    }
+    input.addEventListener("change", () => onChange(input.checked));
+    labelEl.appendChild(input);
+    labelEl.appendChild(makeEl("span", "slider"));
+    return { wrapper: labelEl, input };
+  }
+
+  function makeToggleRow(labelText, id, titleText, onChange) {
+    const row = makeEl("div", "toggle-row");
+    const label = makeEl("label", "toggle-label", labelText);
+    label.htmlFor = id;
+    const sw = makeSwitch(id, titleText, onChange);
+    row.appendChild(label);
+    row.appendChild(sw.wrapper);
+    return { row, input: sw.input };
+  }
+
+  function makeRangeRow(labelText, id, min, max, step, settingKey, titleText, scale = 1) {
     const row = makeEl("div", "control-row");
+    if (titleText) {
+      row.title = titleText;
+    }
     const header = makeEl("div", "control-label-group");
     const label = makeEl("label", "", labelText);
     label.htmlFor = id;
@@ -1123,11 +1166,36 @@
     input.min = String(min);
     input.max = String(max);
     input.step = String(step);
+    if (settingKey) {
+      input.addEventListener("input", () => {
+        currentSettings[settingKey] = scale === 1 ? Number(input.value) : Number(input.value) / scale;
+        emitChange(false);
+      });
+    }
     header.appendChild(label);
     header.appendChild(badge);
     row.appendChild(header);
     row.appendChild(input);
     return { row, input, badge };
+  }
+
+  function isolateInputHotkeys(inputEl, onEnter, onEscape) {
+    inputEl.addEventListener("keydown", (e) => {
+      e.stopPropagation();
+      if (e.key === "Enter") {
+        e.preventDefault();
+        if (typeof onEnter === "function") {
+          onEnter();
+        }
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        if (typeof onEscape === "function") {
+          onEscape();
+        }
+      }
+    });
+    inputEl.addEventListener("keyup", (e) => e.stopPropagation());
+    inputEl.addEventListener("keypress", (e) => e.stopPropagation());
   }
 
   function emitChange(immediate) {
@@ -1138,296 +1206,34 @@
     }
   }
 
-  function renderModal() {
-    if (!refs) {
-      return;
-    }
-    const s = currentSettings;
-    refs.enabled.checked = s.enabled;
-    refs.showHeaderButton.checked = s.showHeaderButton;
+  /* ========================================================================
+     3. Floating Color Picker Controller
+     ======================================================================== */
 
-    const presetInfo = GMC.PRESETS[s.preset];
-    const savedThemes = Array.isArray(s.customThemes) ? s.customThemes : [];
-    const activeSaved = savedThemes.find((item) => item.id === s.preset);
-    refs.presetBadge.textContent = presetInfo ? presetInfo.label : (activeSaved ? activeSaved.label : "Custom");
-    for (const btn of refs.presetButtons) {
-      btn.classList.toggle("active", btn.dataset.preset === s.preset);
-    }
-
-    if (refs.savedThemesCountBadge) {
-      refs.savedThemesCountBadge.textContent = `${savedThemes.length} saved`;
-    }
-    const savedSig = JSON.stringify(savedThemes);
-    if (refs.savedThemesGrid && refs.renderedSavedSig !== savedSig) {
-      refs.renderedSavedSig = savedSig;
-      refs.savedThemesGrid.textContent = "";
-      refs.savedThemeItems = [];
-      if (savedThemes.length === 0) {
-        refs.savedThemesGrid.appendChild(
-          makeEl("div", "empty-hint", "Adjust colors on the right and save a custom theme.")
-        );
-      } else {
-        for (const themeItem of savedThemes) {
-          const itemWrap = makeEl("div", "saved-theme-item");
-          itemWrap.dataset.savedPreset = themeItem.id;
-
-          const applyBtn = makeEl("button", "saved-theme-apply");
-          applyBtn.type = "button";
-          applyBtn.title = `Apply ${themeItem.label}`;
-          const swatch = makeEl("span", "swatch");
-          swatch.style.backgroundColor = themeItem.bgSurface;
-          swatch.style.borderColor = themeItem.accentColor;
-          const labelSpan = makeEl("span", "preset-name", themeItem.label);
-          applyBtn.appendChild(swatch);
-          applyBtn.appendChild(labelSpan);
-          applyBtn.addEventListener("click", () => {
-            if (typeof refs.closeColorPicker === "function") {
-              refs.closeColorPicker();
-            }
-            currentSettings = GMC.applyThemeColors(currentSettings, themeItem, themeItem.id);
-            refs.statusNote.textContent = `Applied "${themeItem.label}" colors.`;
-            emitChange(true);
-          });
-
-          const delBtn = makeEl("button", "saved-theme-del", "x");
-          delBtn.type = "button";
-          delBtn.title = `Delete ${themeItem.label}`;
-          delBtn.setAttribute("aria-label", `Delete theme ${themeItem.label}`);
-          delBtn.addEventListener("click", () => {
-            const nextList = (currentSettings.customThemes || []).filter((entry) => entry.id !== themeItem.id);
-            const nextPreset = currentSettings.preset === themeItem.id ? "custom" : currentSettings.preset;
-            currentSettings = GMC.sanitizeSettings({
-              ...currentSettings,
-              preset: nextPreset,
-              customThemes: nextList
-            });
-            refs.statusNote.textContent = `Deleted "${themeItem.label}".`;
-            emitChange(true);
-          });
-
-          itemWrap.appendChild(applyBtn);
-          itemWrap.appendChild(delBtn);
-          refs.savedThemesGrid.appendChild(itemWrap);
-          refs.savedThemeItems.push(itemWrap);
-        }
-      }
-    }
-    for (const itemWrap of refs.savedThemeItems || []) {
-      itemWrap.classList.toggle("active", itemWrap.dataset.savedPreset === s.preset);
-    }
-
-    for (const btn of refs.emailModeButtons) {
-      btn.classList.toggle("active", btn.dataset.emailMode === s.emailBodyMode);
-    }
-
-    const tokens = GMC.computeThemeTokens(s);
-    if (refs.dialog) {
-      refs.dialog.style.setProperty("--gmc-preview-accent", tokens.vars["--gmc-accent"]);
-      refs.dialog.style.setProperty("--gmc-preview-header-text", tokens.vars["--gmc-header-text"]);
-      refs.dialog.style.setProperty("--gmc-preview-header-bg", tokens.vars["--gmc-bg-header"]);
-    }
-    const logoInfo = (GMC.HEADER_LOGOS || []).find((item) => item.id === s.headerLogo);
-    if (refs.logoBadge) {
-      refs.logoBadge.textContent = logoInfo ? logoInfo.label : "Default";
-    }
-    for (const btn of refs.logoButtons) {
-      btn.classList.toggle("active", btn.dataset.headerLogo === s.headerLogo);
-    }
-
-    const sign = s.shadeOffset > 0 ? "+" : "";
-    refs.shadeOffset.input.value = String(s.shadeOffset);
-    refs.shadeOffset.badge.textContent = `${sign}${s.shadeOffset}%`;
-
-    refs.lineColorSwatch.style.backgroundColor = s.lineColor;
-    refs.lineColorHex.textContent = s.lineColor.toUpperCase();
-
-    refs.lineWidth.input.value = String(s.lineWidth);
-    refs.lineWidth.badge.textContent = `${s.lineWidth} px`;
-
-    refs.emailLineWidth.input.value = String(s.emailLineWidth);
-    refs.emailLineWidth.badge.textContent = `${s.emailLineWidth} px`;
-
-    const opacityPct = Math.round(s.lineOpacity * 100);
-    refs.lineOpacity.input.value = String(opacityPct);
-    refs.lineOpacity.badge.textContent = `${opacityPct}%`;
-
-    refs.cornerRadius.input.value = String(s.cornerRadius);
-    refs.cornerRadius.badge.textContent = `${s.cornerRadius} px`;
-
-    refs.emailGap.input.value = String(s.emailGap);
-    refs.emailGap.badge.textContent = `${s.emailGap} px`;
-
-    refs.rowPaddingY.input.value = String(s.rowPaddingY);
-    refs.rowPaddingY.badge.textContent = `${s.rowPaddingY} px`;
-
-    refs.fontScale.input.value = String(s.fontScale);
-    refs.fontScale.badge.textContent = `${s.fontScale}%`;
-
-    refs.sidebarFontScale.input.value = String(s.sidebarFontScale);
-    refs.sidebarFontScale.badge.textContent = `${s.sidebarFontScale}%`;
-
-    refs.sidebarIconScale.input.value = String(s.sidebarIconScale);
-    refs.sidebarIconScale.badge.textContent = `${s.sidebarIconScale}%`;
-
-    refs.sidebarCountScale.input.value = String(s.sidebarCountScale);
-    refs.sidebarCountScale.badge.textContent = `${s.sidebarCountScale}%`;
-
-    refs.composeBtnScale.input.value = String(s.composeBtnScale);
-    refs.composeBtnScale.badge.textContent = `${s.composeBtnScale}%`;
-
-    for (const [key, swatch] of Object.entries(refs.colorSwatches)) {
-      const tokenVar = OPTIONAL_TOKEN_MAP[key];
-      swatch.style.backgroundColor = s[key] || (tokenVar ? tokens.vars[tokenVar] : "");
-      if (swatch.parentElement) {
-        swatch.parentElement.title = s[key]
-          ? s[key].toUpperCase()
-          : (tokenVar ? "Auto (computed from theme)" : "");
-      }
-    }
-
-    // Unread Emails tab controls & live preview
-    const activeUnreadColor = tokens.vars["--gmc-unread-accent"];
-    refs.unreadUseAccent.checked = s.unreadUseAccentColor;
-    refs.unreadColorSwatch.style.backgroundColor = activeUnreadColor;
-    refs.unreadColorHex.textContent = activeUnreadColor.toUpperCase();
-
-    refs.unreadBgBoost.input.value = String(s.unreadBgBoost);
-    refs.unreadBgBoost.badge.textContent = `+${s.unreadBgBoost}%`;
-
-    refs.unreadBorderBoost.checked = s.unreadBorderBoost;
-
-    refs.unreadStripeWidth.input.value = String(s.unreadStripeWidth);
-    refs.unreadStripeWidth.badge.textContent = s.unreadStripeWidth > 0 ? `${s.unreadStripeWidth} px` : "Off";
-
-    refs.unreadDot.checked = s.unreadDot;
-
-    for (const btn of refs.unreadTimeButtons) {
-      btn.classList.toggle("active", btn.dataset.unreadTime === s.unreadTimeMode);
-    }
-
-    if (refs.unreadPreviewBox && refs.unreadPreviewRow) {
-      const boxStyle = refs.unreadPreviewBox.style;
-      boxStyle.setProperty("--gmc-u-canvas", tokens.vars["--gmc-bg-canvas"]);
-      boxStyle.setProperty("--gmc-u-surface", tokens.vars["--gmc-bg-surface"]);
-      boxStyle.setProperty("--gmc-u-unread", tokens.vars["--gmc-bg-unread"]);
-      boxStyle.setProperty("--gmc-u-text", tokens.vars["--gmc-text-primary"]);
-      boxStyle.setProperty("--gmc-u-muted", tokens.vars["--gmc-text-muted"]);
-      boxStyle.setProperty("--gmc-u-accent", tokens.vars["--gmc-unread-accent"]);
-      boxStyle.setProperty("--gmc-u-accent-text", tokens.vars["--gmc-unread-accent-text"]);
-      boxStyle.setProperty("--gmc-u-line", tokens.vars["--gmc-line-color"]);
-      boxStyle.setProperty("--gmc-u-border", tokens.vars["--gmc-unread-border"]);
-      boxStyle.setProperty(
-        "--gmc-u-border-effective",
-        s.unreadBorderBoost ? tokens.vars["--gmc-unread-border"] : tokens.vars["--gmc-line-color"]
-      );
-      boxStyle.setProperty("--gmc-u-time-pill", tokens.vars["--gmc-unread-time-pill"]);
-      boxStyle.setProperty("--gmc-u-stripe", `${s.unreadStripeWidth}px`);
-      boxStyle.setProperty("--gmc-u-radius", `${Math.min(Math.round(s.cornerRadius * 0.65), 14)}px`);
-      boxStyle.setProperty("--gmc-u-gap", `${Math.max(Math.min(s.emailGap, 10), 4)}px`);
-
-      refs.unreadPreviewRow.dataset.dot = s.unreadDot ? "true" : "false";
-      refs.unreadPreviewRow.dataset.timeMode = s.unreadTimeMode;
-    }
-  }
-
-  function setupDragging(headerEl, dialogEl, onDragStart) {
-    let dragging = false;
-    let startX = 0;
-    let startY = 0;
-    let originX = 0;
-    let originY = 0;
-    let dragBounds = null;
-
-    headerEl.addEventListener("pointerdown", (e) => {
-      if (e.button !== 0 || e.target.closest("button, label, input")) {
-        return;
-      }
-      if (typeof onDragStart === "function") {
-        onDragStart();
-      }
-      const rect = dialogEl.getBoundingClientRect();
-      const baseLeft = rect.left - dragOffset.x;
-      const baseTop = rect.top - dragOffset.y;
-      const vw = globalScope.innerWidth || document.documentElement.clientWidth || 1024;
-      const vh = globalScope.innerHeight || document.documentElement.clientHeight || 768;
-      dragBounds = {
-        minX: 8 - baseLeft - rect.width * 0.75,
-        maxX: vw - 8 - rect.width * 0.25 - baseLeft,
-        minY: 8 - baseTop,
-        maxY: Math.max(8 - baseTop, vh - 48 - baseTop)
-      };
-
-      dragging = true;
-      startX = e.clientX;
-      startY = e.clientY;
-      originX = dragOffset.x;
-      originY = dragOffset.y;
-      headerEl.setPointerCapture(e.pointerId);
-    });
-
-    headerEl.addEventListener("pointermove", (e) => {
-      if (!dragging) {
-        return;
-      }
-      let nextX = originX + (e.clientX - startX);
-      let nextY = originY + (e.clientY - startY);
-      if (dragBounds) {
-        nextX = Math.min(dragBounds.maxX, Math.max(dragBounds.minX, nextX));
-        nextY = Math.min(dragBounds.maxY, Math.max(dragBounds.minY, nextY));
-      }
-      dragOffset.x = nextX;
-      dragOffset.y = nextY;
-      dialogEl.style.transform = `translate(${dragOffset.x}px, ${dragOffset.y}px)`;
-    });
-
-    const endDrag = () => {
-      dragging = false;
-      dragBounds = null;
-    };
-    headerEl.addEventListener("pointerup", endDrag);
-    headerEl.addEventListener("pointercancel", endDrag);
-  }
-
-  function buildModalDom() {
-    const host = makeEl("div");
-    host.id = HOST_ID;
-
-    // Prevent Gmail hotkeys (c/e/j/k/etc.) from triggering while interacting with modal.
-    host.addEventListener("keyup", (e) => e.stopPropagation());
-    host.addEventListener("keypress", (e) => e.stopPropagation());
-
-    const shadow = host.attachShadow({ mode: "open" });
-    const style = makeEl("style", "", MODAL_CSS);
-    shadow.appendChild(style);
-
-    const backdrop = makeEl("div", "backdrop");
-    let backdropPressStarted = false;
-    let popoverDismissedOnPress = false;
-
-    const colorPopover = makeEl("div", "color-popover hidden");
-    colorPopover.id = "gmc-color-popover";
-    colorPopover.setAttribute("role", "dialog");
-    colorPopover.setAttribute("aria-label", "Color Picker");
+  function createColorPickerController(shadow) {
+    const popover = makeEl("div", "color-popover hidden");
+    popover.id = "gmc-color-popover";
+    popover.setAttribute("role", "dialog");
+    popover.setAttribute("aria-label", "Color Picker");
 
     const popoverHeader = makeEl("div", "color-popover-header");
     const popoverTitle = makeEl("span", "color-popover-title", "Color Picker");
     const popoverActions = makeEl("div", "color-popover-header-actions");
-    const popoverCancelBtn = makeEl("button", "color-popover-btn color-popover-cancel", "Cancel");
-    popoverCancelBtn.type = "button";
-    popoverCancelBtn.id = "gmcColorPopoverCancel";
-    popoverCancelBtn.title = "Revert and close";
-    const popoverDoneBtn = makeEl("button", "color-popover-btn color-popover-done", "Done");
-    popoverDoneBtn.type = "button";
-    popoverDoneBtn.id = "gmcColorPopoverDone";
-    popoverDoneBtn.title = "Confirm and close";
-    popoverActions.appendChild(popoverCancelBtn);
-    popoverActions.appendChild(popoverDoneBtn);
+    const cancelBtn = makeEl("button", "color-popover-btn color-popover-cancel", "Cancel");
+    cancelBtn.type = "button";
+    cancelBtn.id = "gmcColorPopoverCancel";
+    cancelBtn.title = "Revert and close";
+    const doneBtn = makeEl("button", "color-popover-btn color-popover-done", "Done");
+    doneBtn.type = "button";
+    doneBtn.id = "gmcColorPopoverDone";
+    doneBtn.title = "Confirm and close";
+    popoverActions.appendChild(cancelBtn);
+    popoverActions.appendChild(doneBtn);
     popoverHeader.appendChild(popoverTitle);
     popoverHeader.appendChild(popoverActions);
 
     const chipsRow = makeEl("div", "custom-chips-row");
-    const chipButtons = [];
-    for (const chipDef of PICKER_BASE_CHIPS) {
+    const chipButtons = PICKER_BASE_CHIPS.map((chipDef) => {
       const chipBtn = makeEl("button", "color-chip");
       chipBtn.type = "button";
       chipBtn.dataset.color = chipDef.hex;
@@ -1435,13 +1241,14 @@
       chipBtn.setAttribute("aria-label", chipDef.label);
       chipBtn.style.backgroundColor = chipDef.hex;
       chipsRow.appendChild(chipBtn);
-      chipButtons.push(chipBtn);
-    }
+      return chipBtn;
+    });
 
-    const pickerBottomRow = makeEl("div", "picker-bottom-row");
-    const pickerPreviewDot = makeEl("span", "custom-preview-dot");
-    pickerPreviewDot.id = "gmcPickerPreviewDot";
-    pickerPreviewDot.title = "Current shade preview";
+    const bottomRow = makeEl("div", "picker-bottom-row");
+    const previewDot = makeEl("span", "custom-preview-dot");
+    previewDot.id = "gmcPickerPreviewDot";
+    previewDot.title = "Current shade preview";
+
     const shadeTrack = makeEl("div", "shade-slider-track");
     const shadeSlider = makeEl("input", "shade-slider");
     shadeSlider.type = "range";
@@ -1463,19 +1270,19 @@
     customHexInput.title = "Hex code";
     customHexBox.appendChild(customHexInput);
 
-    pickerBottomRow.appendChild(pickerPreviewDot);
-    pickerBottomRow.appendChild(shadeTrack);
-    pickerBottomRow.appendChild(customHexBox);
+    bottomRow.appendChild(previewDot);
+    bottomRow.appendChild(shadeTrack);
+    bottomRow.appendChild(customHexBox);
 
-    colorPopover.appendChild(popoverHeader);
-    colorPopover.appendChild(chipsRow);
-    colorPopover.appendChild(pickerBottomRow);
+    popover.appendChild(popoverHeader);
+    popover.appendChild(chipsRow);
+    popover.appendChild(bottomRow);
 
     let activePicker = null;
-    const isPopoverOpen = () => !colorPopover.classList.contains("hidden");
+    const isOpen = () => !popover.classList.contains("hidden");
 
     const syncPopoverUi = (cleanHex, baseHex, shadeVal) => {
-      pickerPreviewDot.style.backgroundColor = cleanHex;
+      previewDot.style.backgroundColor = cleanHex;
       if (shadow.activeElement !== customHexInput) {
         customHexInput.value = cleanHex.slice(1).toUpperCase();
       }
@@ -1492,9 +1299,9 @@
       }
     };
 
-    const closeColorPicker = () => {
+    const close = () => {
       const needsFlush = Boolean(activePicker && activePicker.pendingFlush);
-      colorPopover.classList.add("hidden");
+      popover.classList.add("hidden");
       if (activePicker && activePicker.triggerEl) {
         activePicker.triggerEl.classList.remove("active");
       }
@@ -1504,10 +1311,10 @@
       }
     };
 
-    const cancelColorPicker = () => {
+    const cancel = () => {
       const picker = activePicker;
       activePicker = null;
-      colorPopover.classList.add("hidden");
+      popover.classList.add("hidden");
       if (picker && picker.triggerEl) {
         picker.triggerEl.classList.remove("active");
       }
@@ -1516,37 +1323,30 @@
       }
     };
 
-    const positionColorPopover = (triggerEl) => {
+    const positionNear = (triggerEl) => {
       const rect = triggerEl.getBoundingClientRect();
       const vw = globalScope.innerWidth || document.documentElement.clientWidth || 1024;
       const vh = globalScope.innerHeight || document.documentElement.clientHeight || 768;
-      const popoverW = colorPopover.offsetWidth || 340;
-      const popoverH = colorPopover.offsetHeight || 128;
+      const popoverW = popover.offsetWidth || 340;
+      const popoverH = popover.offsetHeight || 128;
 
-      let left = rect.left + rect.width / 2 - popoverW / 2;
-      if (left + popoverW > vw - 12) {
-        left = vw - popoverW - 12;
-      }
-      if (left < 12) {
-        left = 12;
-      }
+      const left = Math.max(12, Math.min(vw - popoverW - 12, rect.left + rect.width / 2 - popoverW / 2));
       let top = rect.bottom + 6;
       if (top + popoverH > vh - 12) {
         top = Math.max(12, rect.top - popoverH - 6);
       }
-      colorPopover.style.left = `${Math.round(left)}px`;
-      colorPopover.style.top = `${Math.round(top)}px`;
+      popover.style.left = `${Math.round(left)}px`;
+      popover.style.top = `${Math.round(top)}px`;
     };
 
-    const openColorPicker = (triggerEl, cfg) => {
-      if (activePicker && activePicker.triggerEl === triggerEl && isPopoverOpen()) {
-        closeColorPicker();
+    const openForTrigger = (triggerEl, cfg) => {
+      if (activePicker && activePicker.triggerEl === triggerEl && isOpen()) {
+        close();
         return;
       }
       if (activePicker && activePicker.triggerEl) {
         activePicker.triggerEl.classList.remove("active");
       }
-
       const initialColor = GMC.normalizeHex(cfg.getCurrentColor(), "#8aadf4");
       activePicker = {
         triggerEl,
@@ -1559,18 +1359,17 @@
         applyColor: cfg.applyColor,
         restoreSnapshot: cfg.restoreSnapshot
       };
-
       triggerEl.classList.add("active");
       popoverTitle.textContent = activePicker.label;
-      colorPopover.classList.remove("hidden");
+      popover.classList.remove("hidden");
       if (shadow.activeElement === customHexInput || shadow.activeElement === shadeSlider) {
         shadow.activeElement.blur();
       }
       syncPopoverUi(initialColor, initialColor, 50);
-      positionColorPopover(triggerEl);
+      positionNear(triggerEl);
     };
 
-    const applyPickerSelection = (rawHex, nextBaseHex, shadeVal, immediate) => {
+    const applySelection = (rawHex, nextBaseHex, shadeVal, immediate) => {
       if (!activePicker) {
         return;
       }
@@ -1587,128 +1386,108 @@
       activePicker.applyColor(cleanHex, immediate);
     };
 
-    const bindColorTrigger = (triggerEl, cfg) => {
-      triggerEl.dataset.gmcColorTrigger = "true";
-      triggerEl.addEventListener("click", (e) => {
-        e.stopPropagation();
-        openColorPicker(triggerEl, cfg);
-      });
+    const parseHexField = () => {
+      const cleanRaw = customHexInput.value.replace(/[^0-9a-fA-F]/g, "").slice(0, 6);
+      customHexInput.value = cleanRaw.toUpperCase();
+      return cleanRaw.length === 3 || cleanRaw.length === 6 ? GMC.normalizeHex(`#${cleanRaw}`, "") : "";
     };
 
     for (const chipBtn of chipButtons) {
       chipBtn.addEventListener("click", (e) => {
         e.stopPropagation();
         const col = chipBtn.dataset.color || "#ffffff";
-        applyPickerSelection(col, col, 50, true);
+        applySelection(col, col, 50, true);
       });
     }
 
-    shadeSlider.addEventListener("input", () => {
+    const handleShadeEvent = (immediate) => {
       if (!activePicker) {
         return;
       }
       const val = Number(shadeSlider.value);
-      const shaded = GMC.computeShade(activePicker.baseColor, val);
-      applyPickerSelection(shaded, activePicker.baseColor, val, false);
-    });
-
-    shadeSlider.addEventListener("change", () => {
-      if (!activePicker) {
-        return;
-      }
-      const val = Number(shadeSlider.value);
-      const shaded = GMC.computeShade(activePicker.baseColor, val);
-      applyPickerSelection(shaded, activePicker.baseColor, val, true);
-    });
+      applySelection(GMC.computeShade(activePicker.baseColor, val), activePicker.baseColor, val, immediate);
+    };
+    shadeSlider.addEventListener("input", () => handleShadeEvent(false));
+    shadeSlider.addEventListener("change", () => handleShadeEvent(true));
 
     customHexInput.addEventListener("input", () => {
       if (!activePicker) {
         return;
       }
-      const cleanRaw = customHexInput.value.replace(/[^0-9a-fA-F]/g, "").slice(0, 6);
-      customHexInput.value = cleanRaw.toUpperCase();
-      if (cleanRaw.length === 3 || cleanRaw.length === 6) {
-        const fullHex = GMC.normalizeHex(`#${cleanRaw}`, "");
-        if (fullHex) {
-          applyPickerSelection(fullHex, fullHex, 50, false);
-        }
+      const fullHex = parseHexField();
+      if (fullHex) {
+        applySelection(fullHex, fullHex, 50, false);
       }
     });
-
     customHexInput.addEventListener("blur", () => {
       if (activePicker) {
         customHexInput.value = activePicker.currentColor.slice(1).toUpperCase();
       }
     });
-
-    customHexInput.addEventListener("keydown", (e) => {
-      e.stopPropagation();
-      if (e.key === "Enter") {
-        e.preventDefault();
+    isolateInputHotkeys(
+      customHexInput,
+      () => {
         if (activePicker) {
-          const cleanRaw = customHexInput.value.replace(/[^0-9a-fA-F]/g, "").slice(0, 6);
-          const fullHex = cleanRaw.length === 3 || cleanRaw.length === 6 ? GMC.normalizeHex(`#${cleanRaw}`, "") : "";
+          const fullHex = parseHexField();
           if (fullHex) {
-            applyPickerSelection(fullHex, fullHex, 50, true);
+            applySelection(fullHex, fullHex, 50, true);
           }
         }
-        closeColorPicker();
-      } else if (e.key === "Escape") {
-        e.preventDefault();
-        closeColorPicker();
-      }
-    });
-    customHexInput.addEventListener("keyup", (e) => e.stopPropagation());
-    customHexInput.addEventListener("keypress", (e) => e.stopPropagation());
+        close();
+      },
+      close
+    );
 
-    popoverCancelBtn.addEventListener("click", (e) => {
+    cancelBtn.addEventListener("click", (e) => {
       e.stopPropagation();
-      cancelColorPicker();
+      cancel();
     });
-
-    popoverDoneBtn.addEventListener("click", (e) => {
+    doneBtn.addEventListener("click", (e) => {
       e.stopPropagation();
-      closeColorPicker();
+      close();
     });
 
-    // Handle Esc (close open color popover first, otherwise close modal) and stop Gmail hotkeys
-    host.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        if (isPopoverOpen()) {
-          closeColorPicker();
-        } else {
-          closeModal();
+    const bindTrigger = (triggerEl, cfg) => {
+      triggerEl.dataset.gmcColorTrigger = "true";
+      triggerEl.addEventListener("click", (e) => {
+        e.stopPropagation();
+        openForTrigger(triggerEl, cfg);
+      });
+    };
+
+    const bindSettingTrigger = (triggerEl, label, key, getCurrentColor) => {
+      bindTrigger(triggerEl, {
+        label,
+        getCurrentColor: getCurrentColor || (() => currentSettings[key]),
+        getSnapshot: () => ({ color: currentSettings[key], preset: currentSettings.preset }),
+        applyColor: (hex, immediate) => {
+          currentSettings[key] = hex;
+          currentSettings.preset = "custom";
+          emitChange(immediate);
+        },
+        restoreSnapshot: (snap) => {
+          currentSettings[key] = snap.color;
+          currentSettings.preset = snap.preset;
+          emitChange(true);
         }
-      }
-      e.stopPropagation();
-    });
+      });
+    };
 
-    backdrop.addEventListener("pointerdown", (e) => {
-      const target = e.target;
-      const insidePopover = colorPopover.contains(target);
-      const insideTrigger = Boolean(target && typeof target.closest === "function" && target.closest('[data-gmc-color-trigger="true"]'));
-      popoverDismissedOnPress = false;
-      if (isPopoverOpen() && !insidePopover && !insideTrigger) {
-        closeColorPicker();
-        popoverDismissedOnPress = true;
-      }
-      backdropPressStarted = !popoverDismissedOnPress && target === backdrop;
-    });
-    backdrop.addEventListener("click", (e) => {
-      if (!popoverDismissedOnPress && backdropPressStarted && e.target === backdrop) {
-        closeModal();
-      }
-      backdropPressStarted = false;
-      popoverDismissedOnPress = false;
-    });
+    return {
+      el: popover,
+      isOpen,
+      close,
+      cancel,
+      bindTrigger,
+      bindSettingTrigger
+    };
+  }
 
-    const dialog = makeEl("div", "dialog");
-    dialog.tabIndex = -1;
-    dialog.setAttribute("role", "dialog");
-    dialog.setAttribute("aria-label", "Gmail UI Customizer Settings");
+  /* ========================================================================
+     4. Modal Section Builders
+     ======================================================================== */
 
-    // Header
+  function buildModalHeader(refsOut, picker, shadow) {
     const header = makeEl("div", "header");
     const titleGroup = makeEl("div", "title-group");
     const logo = makeEl("img", "logo");
@@ -1717,6 +1496,7 @@
         ? browser.runtime.getURL("icons/icon-32.png")
         : "";
     logo.alt = "Gmail UI Customizer";
+
     const title = makeEl("span", "title", "Gmail UI Customizer");
     const extManifest =
       typeof browser !== "undefined" &&
@@ -1725,13 +1505,13 @@
         ? browser.runtime.getManifest()
         : null;
     const extVersion = extManifest && typeof extManifest.version === "string" ? extManifest.version.trim() : "";
-    const livePill = makeEl("span", "live-pill", "Live");
+
     titleGroup.appendChild(logo);
     titleGroup.appendChild(title);
     if (extVersion) {
       titleGroup.appendChild(makeEl("span", "version-pill", `v${extVersion}`));
     }
-    titleGroup.appendChild(livePill);
+    titleGroup.appendChild(makeEl("span", "live-pill", "Live"));
 
     const headerControls = makeEl("div", "header-controls");
     const exportBtn = makeEl("button", "btn", "Export");
@@ -1745,13 +1525,10 @@
     const resetBtn = makeEl("button", "btn btn-danger", "Reset");
     resetBtn.type = "button";
 
-    const switchLabel = makeEl("label", "switch");
-    switchLabel.title = "Enable or disable Gmail UI Customizer";
-    const enabledInput = makeEl("input");
-    enabledInput.type = "checkbox";
-    const switchSlider = makeEl("span", "slider");
-    switchLabel.appendChild(enabledInput);
-    switchLabel.appendChild(switchSlider);
+    const enabledSwitch = makeSwitch("", "Enable or disable Gmail UI Customizer", (checked) => {
+      currentSettings.enabled = checked;
+      emitChange(true);
+    });
 
     const closeBtn = makeEl("button", "btn close-btn", "X");
     closeBtn.type = "button";
@@ -1762,64 +1539,73 @@
     headerControls.appendChild(importBtn);
     headerControls.appendChild(importFile);
     headerControls.appendChild(resetBtn);
-    headerControls.appendChild(switchLabel);
+    headerControls.appendChild(enabledSwitch.wrapper);
     headerControls.appendChild(closeBtn);
-
     header.appendChild(titleGroup);
     header.appendChild(headerControls);
-    setupDragging(header, dialog, closeColorPicker);
 
-    // Three-tab body switcher: Themes & Colors | Layout | Unread Emails
-    const tabsBar = makeEl("div", "tabs-bar");
-    const themesTabBtn = makeEl("button", "tab-btn", "Themes & Colors");
-    themesTabBtn.type = "button";
-    themesTabBtn.dataset.tab = "themes";
+    resetBtn.addEventListener("click", () => {
+      picker.close();
+      currentSettings = GMC.sanitizeSettings({
+        ...GMC.DEFAULT_SETTINGS,
+        customThemes: currentSettings.customThemes
+      });
+      refsOut.statusNote.textContent = "Reset to defaults (saved custom themes kept).";
+      emitChange(true);
+    });
 
-    const layoutTabBtn = makeEl("button", "tab-btn", "Layout");
-    layoutTabBtn.type = "button";
-    layoutTabBtn.dataset.tab = "layout";
+    exportBtn.addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(currentSettings, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = "gmail-ui-customizer-theme.json";
+      shadow.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      refsOut.statusNote.textContent = "Theme exported.";
+    });
 
-    const unreadTabBtn = makeEl("button", "tab-btn", "Unread Emails");
-    unreadTabBtn.type = "button";
-    unreadTabBtn.dataset.tab = "unread";
+    importBtn.addEventListener("click", () => importFile.click());
+    importFile.addEventListener("change", async () => {
+      const file = importFile.files && importFile.files[0];
+      if (!file) {
+        return;
+      }
+      try {
+        const parsed = JSON.parse(await file.text());
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+          throw new Error("Invalid theme JSON");
+        }
+        const merged = Object.prototype.hasOwnProperty.call(parsed, "customThemes")
+          ? parsed
+          : { ...parsed, customThemes: currentSettings.customThemes };
+        picker.close();
+        currentSettings = GMC.sanitizeSettings(merged);
+        refsOut.statusNote.textContent = "Theme imported.";
+        emitChange(true);
+      } catch (_err) {
+        refsOut.statusNote.textContent = "Invalid theme JSON file.";
+      } finally {
+        importFile.value = "";
+      }
+    });
 
-    tabsBar.appendChild(themesTabBtn);
-    tabsBar.appendChild(layoutTabBtn);
-    tabsBar.appendChild(unreadTabBtn);
+    refsOut.enabled = enabledSwitch.input;
+    return header;
+  }
 
-    const body = makeEl("div", "body");
-    const themesPanel = makeEl("div", "tab-panel");
-    themesPanel.dataset.tabPanel = "themes";
-    const layoutPanel = makeEl("div", "tab-panel");
-    layoutPanel.dataset.tabPanel = "layout";
-    const unreadPanel = makeEl("div", "tab-panel");
-    unreadPanel.dataset.tabPanel = "unread";
+  function buildThemesTab(refsOut, picker) {
+    const panel = makeEl("div", "tab-panel");
+    panel.dataset.tabPanel = "themes";
+    panel.setAttribute("role", "tabpanel");
 
-    const setActiveTab = (tabId) => {
-      closeColorPicker();
-      activeTab = tabId === "layout" || tabId === "unread" ? tabId : "themes";
-      themesTabBtn.classList.toggle("active", activeTab === "themes");
-      layoutTabBtn.classList.toggle("active", activeTab === "layout");
-      unreadTabBtn.classList.toggle("active", activeTab === "unread");
-      themesPanel.classList.toggle("active", activeTab === "themes");
-      layoutPanel.classList.toggle("active", activeTab === "layout");
-      unreadPanel.classList.toggle("active", activeTab === "unread");
-      themesPanel.inert = activeTab !== "themes";
-      layoutPanel.inert = activeTab !== "layout";
-      unreadPanel.inert = activeTab !== "unread";
-      body.scrollTop = 0;
-    };
+    const leftCol = makeEl("div", "col");
+    const rightCol = makeEl("div", "col");
+    const statusNote = makeEl("div", "status-note", "Changes apply immediately. Drag the header to reposition.");
 
-    themesTabBtn.addEventListener("click", () => setActiveTab("themes"));
-    layoutTabBtn.addEventListener("click", () => setActiveTab("layout"));
-    unreadTabBtn.addEventListener("click", () => setActiveTab("unread"));
-
-    const themesLeftCol = makeEl("div", "col");
-    const themesRightCol = makeEl("div", "col");
-    const layoutLeftCol = makeEl("div", "col");
-    const layoutRightCol = makeEl("div", "col");
-
-    // Themes Tab Left Card 1: Theme Presets & Shade
+    // Preset Card
     const presetCard = makeEl("div", "card");
     const presetHeader = makeEl("div", "card-header");
     presetHeader.appendChild(makeEl("span", "card-title", "Theme Presets"));
@@ -1827,37 +1613,30 @@
     presetHeader.appendChild(presetBadge);
 
     const presetGrid = makeEl("div", "preset-grid");
-    const presetButtons = [];
-    for (const [key, preset] of Object.entries(GMC.PRESETS)) {
+    const presetButtons = Object.entries(GMC.PRESETS).map(([key, preset]) => {
       const btn = makeEl("button", "preset-btn");
       btn.type = "button";
       btn.dataset.preset = key;
       const swatch = makeEl("span", "swatch");
       swatch.style.backgroundColor = preset.bgSurface;
-      const name = makeEl("span", "preset-name", preset.label);
       btn.appendChild(swatch);
-      btn.appendChild(name);
+      btn.appendChild(makeEl("span", "preset-name", preset.label));
       btn.addEventListener("click", () => {
-        closeColorPicker();
+        picker.close();
         currentSettings = GMC.applyThemeColors(currentSettings, preset, key);
         statusNote.textContent = `Applied "${preset.label}" colors (layout settings preserved).`;
         emitChange(true);
       });
-      presetButtons.push(btn);
       presetGrid.appendChild(btn);
-    }
-
-    const shadeOffset = makeRangeRow("Shade Darkness / Lightness", "gmcShadeOffset", -25, 25, 1);
-    shadeOffset.input.addEventListener("input", () => {
-      currentSettings.shadeOffset = Number(shadeOffset.input.value);
-      emitChange(false);
+      return btn;
     });
 
+    const shadeOffset = makeRangeRow("Shade Darkness / Lightness", "gmcShadeOffset", -25, 25, 1, "shadeOffset");
     presetCard.appendChild(presetHeader);
     presetCard.appendChild(presetGrid);
     presetCard.appendChild(shadeOffset.row);
 
-    // Themes Tab Left Card 2: Save / Load Custom Themes
+    // Saved Custom Themes Card
     const savedThemesCard = makeEl("div", "card");
     const savedThemesHeader = makeEl("div", "card-header");
     savedThemesHeader.appendChild(makeEl("span", "card-title", "Saved Custom Themes"));
@@ -1911,232 +1690,38 @@
     };
 
     saveThemeBtn.addEventListener("click", handleSaveCustomTheme);
-    themeNameInput.addEventListener("keydown", (e) => {
-      e.stopPropagation();
-      if (e.key === "Enter") {
-        e.preventDefault();
-        handleSaveCustomTheme();
-      } else if (e.key === "Escape") {
-        e.preventDefault();
-        themeNameInput.blur();
-      }
-    });
-    themeNameInput.addEventListener("keyup", (e) => e.stopPropagation());
-    themeNameInput.addEventListener("keypress", (e) => e.stopPropagation());
-
+    isolateInputHotkeys(themeNameInput, handleSaveCustomTheme, () => themeNameInput.blur());
     customSaveRow.appendChild(themeNameInput);
     customSaveRow.appendChild(saveThemeBtn);
 
     const savedThemesGrid = makeEl("div", "saved-themes-grid");
-
     savedThemesCard.appendChild(savedThemesHeader);
     savedThemesCard.appendChild(customSaveRow);
     savedThemesCard.appendChild(savedThemesGrid);
 
-    // Left Card 2: Email Body Mode
-    const emailCard = makeEl("div", "card");
-    const emailHeader = makeEl("div", "card-header");
-    emailHeader.appendChild(makeEl("span", "card-title", "Email Body Styling"));
-    const modeGrid = makeEl("div", "mode-grid");
-    const modes = [
-      { id: "theme", label: "Theme Colors" },
-      { id: "invert", label: "Adaptive Invert" },
-      { id: "native", label: "Original" }
-    ];
-    const emailModeButtons = [];
-    for (const m of modes) {
-      const btn = makeEl("button", "mode-btn", m.label);
-      btn.type = "button";
-      btn.dataset.emailMode = m.id;
-      btn.addEventListener("click", () => {
-        currentSettings.emailBodyMode = m.id;
-        emitChange(true);
-      });
-      emailModeButtons.push(btn);
-      modeGrid.appendChild(btn);
-    }
-    emailCard.appendChild(emailHeader);
-    emailCard.appendChild(modeGrid);
-
-    // Left Card 3: GUI Lines
-    const linesCard = makeEl("div", "card");
-    const linesHeader = makeEl("div", "card-header");
-    linesHeader.appendChild(makeEl("span", "card-title", "GUI Lines"));
-
-    const lineWidth = makeRangeRow("GUI Thickness", "gmcLineWidth", 0, 4, 0.5);
-    lineWidth.row.title = "Thickness of general GUI lines, panels, and borders";
-    lineWidth.input.addEventListener("input", () => {
-      currentSettings.lineWidth = Number(lineWidth.input.value);
-      emitChange(false);
-    });
-
-    const emailLineWidth = makeRangeRow("Email List Lines", "gmcEmailLineWidth", 0, 4, 0.5);
-    emailLineWidth.row.title = "Thickness of border lines between or around email listings";
-    emailLineWidth.input.addEventListener("input", () => {
-      currentSettings.emailLineWidth = Number(emailLineWidth.input.value);
-      emitChange(false);
-    });
-
-    const lineColorCell = makeEl("div", "inline-color-row inline-color-cell");
-    const lineColorLabel = makeEl("label", "", "Line Color");
-    lineColorLabel.htmlFor = "gmcLineColor";
-    const lineColorBtn = makeEl("button", "swatch-btn");
-    lineColorBtn.type = "button";
-    lineColorBtn.id = "gmcLineColor";
-    lineColorBtn.title = "Pick GUI line color";
-    const lineColorSwatch = makeEl("span", "swatch-preview");
-    const lineColorHex = makeEl("span", "hex-code");
-    lineColorBtn.appendChild(lineColorSwatch);
-    lineColorBtn.appendChild(lineColorHex);
-    bindColorTrigger(lineColorBtn, {
-      label: "Line Color",
-      getCurrentColor: () => currentSettings.lineColor,
-      getSnapshot: () => ({ color: currentSettings.lineColor, preset: currentSettings.preset }),
-      applyColor: (hex, immediate) => {
-        currentSettings.lineColor = hex;
-        currentSettings.preset = "custom";
-        emitChange(immediate);
-      },
-      restoreSnapshot: (snap) => {
-        currentSettings.lineColor = snap.color;
-        currentSettings.preset = snap.preset;
-        emitChange(true);
-      }
-    });
-    lineColorCell.appendChild(lineColorLabel);
-    lineColorCell.appendChild(lineColorBtn);
-
-    const lineOpacity = makeRangeRow("Line Opacity", "gmcLineOpacity", 0, 100, 5);
-    lineOpacity.input.addEventListener("input", () => {
-      currentSettings.lineOpacity = Number(lineOpacity.input.value) / 100;
-      emitChange(false);
-    });
-
-    const lineSliderGrid = makeEl("div", "slider-grid");
-    lineSliderGrid.appendChild(lineWidth.row);
-    lineSliderGrid.appendChild(emailLineWidth.row);
-    lineSliderGrid.appendChild(lineColorCell);
-    lineSliderGrid.appendChild(lineOpacity.row);
-
-    linesCard.appendChild(linesHeader);
-    linesCard.appendChild(lineSliderGrid);
-
-    // Left Card 4: Top Bar Settings Shortcut Toggle
-    const shortcutCard = makeEl("div", "card");
-    const shortcutRow = makeEl("div", "toggle-row");
-    const shortcutLabel = makeEl("label", "toggle-label", "Show Settings Button in Top Bar");
-    shortcutLabel.htmlFor = "gmcShowHeaderBtn";
-    const shortcutSwitch = makeEl("label", "switch");
-    shortcutSwitch.title = "Show or hide the extension Settings button next to Gmail's Settings gear";
-    const showHeaderBtnInput = makeEl("input");
-    showHeaderBtnInput.type = "checkbox";
-    showHeaderBtnInput.id = "gmcShowHeaderBtn";
-    showHeaderBtnInput.addEventListener("change", () => {
-      currentSettings.showHeaderButton = showHeaderBtnInput.checked;
-      emitChange(true);
-    });
-    shortcutSwitch.appendChild(showHeaderBtnInput);
-    shortcutSwitch.appendChild(makeEl("span", "slider"));
-    shortcutRow.appendChild(shortcutLabel);
-    shortcutRow.appendChild(shortcutSwitch);
-    shortcutCard.appendChild(shortcutRow);
-
-    // Left Card 5: Sidebar Text, Icons & Count Numbers
-    const sidebarScaleCard = makeEl("div", "card");
-    const sidebarScaleHeader = makeEl("div", "card-header");
-    sidebarScaleHeader.appendChild(makeEl("span", "card-title", "Sidebar Sizes"));
-
-    const sidebarFontScale = makeRangeRow("Sidebar Text", "gmcSidebarFontScale", 85, 150, 5);
-    sidebarFontScale.input.addEventListener("input", () => {
-      currentSettings.sidebarFontScale = Number(sidebarFontScale.input.value);
-      emitChange(false);
-    });
-
-    const sidebarCountScale = makeRangeRow("Inbox Counts", "gmcSidebarCountScale", 85, 175, 5);
-    sidebarCountScale.input.addEventListener("input", () => {
-      currentSettings.sidebarCountScale = Number(sidebarCountScale.input.value);
-      emitChange(false);
-    });
-
-    const sidebarIconScale = makeRangeRow("Sidebar Icons", "gmcSidebarIconScale", 85, 150, 5);
-    sidebarIconScale.input.addEventListener("input", () => {
-      currentSettings.sidebarIconScale = Number(sidebarIconScale.input.value);
-      emitChange(false);
-    });
-
-    const composeBtnScale = makeRangeRow("Compose Button", "gmcComposeBtnScale", 75, 150, 5);
-    composeBtnScale.input.addEventListener("input", () => {
-      currentSettings.composeBtnScale = Number(composeBtnScale.input.value);
-      emitChange(false);
-    });
-
-    const sidebarScaleGrid = makeEl("div", "slider-grid");
-    sidebarScaleGrid.appendChild(sidebarFontScale.row);
-    sidebarScaleGrid.appendChild(sidebarCountScale.row);
-    sidebarScaleGrid.appendChild(sidebarIconScale.row);
-    sidebarScaleGrid.appendChild(composeBtnScale.row);
-    sidebarScaleCard.appendChild(sidebarScaleHeader);
-    sidebarScaleCard.appendChild(sidebarScaleGrid);
-
-    // Layout Tab Left Card 1: Spacing & Roundness
-    const spacingCard = makeEl("div", "card");
-    const spacingHeader = makeEl("div", "card-header");
-    spacingHeader.appendChild(makeEl("span", "card-title", "Roundness & Spacing"));
-
-    const cornerRadius = makeRangeRow("Corner Roundness", "gmcCornerRadius", 0, 24, 1);
-    cornerRadius.input.addEventListener("input", () => {
-      currentSettings.cornerRadius = Number(cornerRadius.input.value);
-      emitChange(false);
-    });
-
-    const emailGap = makeRangeRow("Email Gap", "gmcEmailGap", 0, 18, 1);
-    emailGap.input.addEventListener("input", () => {
-      currentSettings.emailGap = Number(emailGap.input.value);
-      emitChange(false);
-    });
-
-    const rowPaddingY = makeRangeRow("Row Padding", "gmcRowPaddingY", 2, 18, 1);
-    rowPaddingY.input.addEventListener("input", () => {
-      currentSettings.rowPaddingY = Number(rowPaddingY.input.value);
-      emitChange(false);
-    });
-
-    const fontScale = makeRangeRow("Text Scale", "gmcFontScale", 85, 125, 5);
-    fontScale.input.addEventListener("input", () => {
-      currentSettings.fontScale = Number(fontScale.input.value);
-      emitChange(false);
-    });
-
-    const spacingGrid = makeEl("div", "slider-grid");
-    spacingGrid.appendChild(cornerRadius.row);
-    spacingGrid.appendChild(emailGap.row);
-    spacingGrid.appendChild(rowPaddingY.row);
-    spacingGrid.appendChild(fontScale.row);
-
-    spacingCard.appendChild(spacingHeader);
-    spacingCard.appendChild(spacingGrid);
-
-    // Themes Tab Right Card: Custom Surface & Text Colors
+    // Custom Surface & Text Colors Card
     const colorsCard = makeEl("div", "card");
     const colorsHeader = makeEl("div", "card-header");
     colorsHeader.appendChild(makeEl("span", "card-title", "Custom Surface & Text Colors"));
     const colorsActions = makeEl("div", "card-actions");
+
     const moreColorsBtn = makeEl("button", "btn", "More Colors");
     moreColorsBtn.type = "button";
     moreColorsBtn.title = "Customize additional GUI and text colors";
+
     const resetMoreColorsBtn = makeEl("button", "btn", "Auto");
     resetMoreColorsBtn.type = "button";
     resetMoreColorsBtn.title = "Reset extra GUI and text colors to automatic theme values";
     resetMoreColorsBtn.hidden = true;
+
     const autoContrastBtn = makeEl("button", "btn", "Auto Text");
     autoContrastBtn.type = "button";
     autoContrastBtn.title = "Match text colors for readability against your chosen background";
     autoContrastBtn.addEventListener("click", () => {
-      closeColorPicker();
-      const surfaceShifted = GMC.shiftLightness(currentSettings.bgSurface, currentSettings.shadeOffset);
-      const sidebarShifted = GMC.shiftLightness(currentSettings.bgSidebar, currentSettings.shadeOffset);
-      const isDark = GMC.getLuminance(surfaceShifted) < 0.42;
-      const sidebarIsDark = GMC.getLuminance(sidebarShifted) < 0.42;
+      picker.close();
+      const lumThreshold = GMC.DARK_SURFACE_LUM_THRESHOLD || 0.42;
+      const isDark = GMC.getLuminance(GMC.shiftLightness(currentSettings.bgSurface, currentSettings.shadeOffset)) < lumThreshold;
+      const sidebarIsDark = GMC.getLuminance(GMC.shiftLightness(currentSettings.bgSidebar, currentSettings.shadeOffset)) < lumThreshold;
       currentSettings.textPrimary = isDark ? "#e6e9ef" : "#1f2328";
       currentSettings.textMuted = isDark ? "#9aa3b2" : "#59636e";
       currentSettings.sidebarText = sidebarIsDark ? "#dce2ec" : "#24201b";
@@ -2146,6 +1731,7 @@
       currentSettings.preset = "custom";
       emitChange(true);
     });
+
     colorsActions.appendChild(moreColorsBtn);
     colorsActions.appendChild(resetMoreColorsBtn);
     colorsActions.appendChild(autoContrastBtn);
@@ -2153,54 +1739,28 @@
 
     const colorGrid = makeEl("div", "color-grid");
     const colorSwatches = {};
-    const coreColorCells = [];
-    const advancedColorCells = [];
-    let showMoreColors = false;
-
-    const buildColorCell = (cellDef, targetList) => {
+    const addColorGroup = (defs) => defs.map((cellDef) => {
       const cell = makeEl("button", "color-cell");
       cell.type = "button";
       cell.dataset.colorKey = cellDef.key;
-      const name = makeEl("span", "color-name", cellDef.label);
       const swatch = makeEl("span", "swatch-preview");
-      const getEffectiveColor = () => {
+      const tokenVar = OPTIONAL_TOKEN_MAP[cellDef.key];
+      picker.bindSettingTrigger(cell, cellDef.label, cellDef.key, () => {
         if (currentSettings[cellDef.key]) {
           return currentSettings[cellDef.key];
         }
-        const tokenVar = OPTIONAL_TOKEN_MAP[cellDef.key];
-        if (tokenVar) {
-          return GMC.computeThemeTokens(currentSettings).vars[tokenVar] || "#000000";
-        }
-        return "#000000";
-      };
-      bindColorTrigger(cell, {
-        label: cellDef.label,
-        getCurrentColor: getEffectiveColor,
-        getSnapshot: () => ({ color: currentSettings[cellDef.key], preset: currentSettings.preset }),
-        applyColor: (hex, immediate) => {
-          currentSettings[cellDef.key] = hex;
-          currentSettings.preset = "custom";
-          emitChange(immediate);
-        },
-        restoreSnapshot: (snap) => {
-          currentSettings[cellDef.key] = snap.color;
-          currentSettings.preset = snap.preset;
-          emitChange(true);
-        }
+        return tokenVar ? GMC.computeThemeTokens(currentSettings).vars[tokenVar] || "#000000" : "#000000";
       });
       colorSwatches[cellDef.key] = swatch;
-      cell.appendChild(name);
+      cell.appendChild(makeEl("span", "color-name", cellDef.label));
       cell.appendChild(swatch);
       colorGrid.appendChild(cell);
-      targetList.push(cell);
-    };
+      return cell;
+    });
 
-    for (const cellDef of COLOR_CELLS) {
-      buildColorCell(cellDef, coreColorCells);
-    }
-    for (const cellDef of ADVANCED_COLOR_CELLS) {
-      buildColorCell(cellDef, advancedColorCells);
-    }
+    const coreColorCells = addColorGroup(COLOR_CELLS);
+    const advancedColorCells = addColorGroup(ADVANCED_COLOR_CELLS);
+    let showMoreColors = false;
 
     const syncColorGroupVisibility = () => {
       for (const el of coreColorCells) {
@@ -2215,13 +1775,12 @@
     syncColorGroupVisibility();
 
     moreColorsBtn.addEventListener("click", () => {
-      closeColorPicker();
+      picker.close();
       showMoreColors = !showMoreColors;
       syncColorGroupVisibility();
     });
-
     resetMoreColorsBtn.addEventListener("click", () => {
-      closeColorPicker();
+      picker.close();
       for (const cellDef of ADVANCED_COLOR_CELLS) {
         currentSettings[cellDef.key] = "";
       }
@@ -2230,13 +1789,127 @@
       statusNote.textContent = "Extra GUI & text colors reset to Auto.";
     });
 
-    const statusNote = makeEl("div", "status-note", "Changes apply immediately. Drag the header to reposition.");
-
     colorsCard.appendChild(colorsHeader);
     colorsCard.appendChild(colorGrid);
     colorsCard.appendChild(statusNote);
 
-    // Right Card 3: Custom Gmail Header Logo
+    leftCol.appendChild(presetCard);
+    leftCol.appendChild(savedThemesCard);
+    rightCol.appendChild(colorsCard);
+    panel.appendChild(leftCol);
+    panel.appendChild(rightCol);
+
+    Object.assign(refsOut, {
+      presetBadge,
+      presetButtons,
+      savedThemesCountBadge,
+      savedThemesGrid,
+      savedThemeItems: [],
+      renderedSavedSig: null,
+      shadeOffset,
+      colorSwatches,
+      statusNote
+    });
+
+    return panel;
+  }
+
+  function buildLayoutTab(refsOut, picker) {
+    const panel = makeEl("div", "tab-panel");
+    panel.dataset.tabPanel = "layout";
+    panel.setAttribute("role", "tabpanel");
+
+    const leftCol = makeEl("div", "col");
+    const rightCol = makeEl("div", "col");
+
+    // Roundness & Spacing Card
+    const spacingCard = makeEl("div", "card");
+    const spacingHeader = makeEl("div", "card-header");
+    spacingHeader.appendChild(makeEl("span", "card-title", "Roundness & Spacing"));
+    const cornerRadius = makeRangeRow("Corner Roundness", "gmcCornerRadius", 0, 24, 1, "cornerRadius");
+    const emailGap = makeRangeRow("Email Gap", "gmcEmailGap", 0, 18, 1, "emailGap");
+    const rowPaddingY = makeRangeRow("Row Padding", "gmcRowPaddingY", 2, 18, 1, "rowPaddingY");
+    const fontScale = makeRangeRow("Text Scale", "gmcFontScale", 85, 125, 5, "fontScale");
+    const spacingGrid = makeEl("div", "slider-grid");
+    spacingGrid.appendChild(cornerRadius.row);
+    spacingGrid.appendChild(emailGap.row);
+    spacingGrid.appendChild(rowPaddingY.row);
+    spacingGrid.appendChild(fontScale.row);
+    spacingCard.appendChild(spacingHeader);
+    spacingCard.appendChild(spacingGrid);
+
+    // GUI Lines Card
+    const linesCard = makeEl("div", "card");
+    const linesHeader = makeEl("div", "card-header");
+    linesHeader.appendChild(makeEl("span", "card-title", "GUI Lines"));
+    const lineWidth = makeRangeRow("GUI Thickness", "gmcLineWidth", 0, 4, 0.5, "lineWidth", "Thickness of general GUI lines, panels, and borders");
+    const emailLineWidth = makeRangeRow("Email List Lines", "gmcEmailLineWidth", 0, 4, 0.5, "emailLineWidth", "Thickness of border lines between or around email listings");
+    const lineOpacity = makeRangeRow("Line Opacity", "gmcLineOpacity", 0, 100, 5, "lineOpacity", "", 100);
+
+    const lineColorCell = makeEl("div", "inline-color-row inline-color-cell");
+    const lineColorLabel = makeEl("label", "", "Line Color");
+    lineColorLabel.htmlFor = "gmcLineColor";
+    const lineColorBtn = makeEl("button", "swatch-btn");
+    lineColorBtn.type = "button";
+    lineColorBtn.id = "gmcLineColor";
+    lineColorBtn.title = "Pick GUI line color";
+    const lineColorSwatch = makeEl("span", "swatch-preview");
+    const lineColorHex = makeEl("span", "hex-code");
+    lineColorBtn.appendChild(lineColorSwatch);
+    lineColorBtn.appendChild(lineColorHex);
+    picker.bindSettingTrigger(lineColorBtn, "Line Color", "lineColor");
+    lineColorCell.appendChild(lineColorLabel);
+    lineColorCell.appendChild(lineColorBtn);
+
+    const lineSliderGrid = makeEl("div", "slider-grid");
+    lineSliderGrid.appendChild(lineWidth.row);
+    lineSliderGrid.appendChild(emailLineWidth.row);
+    lineSliderGrid.appendChild(lineColorCell);
+    lineSliderGrid.appendChild(lineOpacity.row);
+    linesCard.appendChild(linesHeader);
+    linesCard.appendChild(lineSliderGrid);
+
+    // Email Body Styling Card
+    const emailCard = makeEl("div", "card");
+    const emailHeader = makeEl("div", "card-header");
+    emailHeader.appendChild(makeEl("span", "card-title", "Email Body Styling"));
+    const modeGrid = makeEl("div", "mode-grid");
+    const emailModes = [
+      { id: "theme", label: "Theme Colors" },
+      { id: "invert", label: "Adaptive Invert" },
+      { id: "native", label: "Original" }
+    ];
+    const emailModeButtons = emailModes.map((m) => {
+      const btn = makeEl("button", "mode-btn", m.label);
+      btn.type = "button";
+      btn.dataset.emailMode = m.id;
+      btn.addEventListener("click", () => {
+        currentSettings.emailBodyMode = m.id;
+        emitChange(true);
+      });
+      modeGrid.appendChild(btn);
+      return btn;
+    });
+    emailCard.appendChild(emailHeader);
+    emailCard.appendChild(modeGrid);
+
+    // Sidebar Sizes Card
+    const sidebarScaleCard = makeEl("div", "card");
+    const sidebarScaleHeader = makeEl("div", "card-header");
+    sidebarScaleHeader.appendChild(makeEl("span", "card-title", "Sidebar Sizes"));
+    const sidebarFontScale = makeRangeRow("Sidebar Text", "gmcSidebarFontScale", 85, 150, 5, "sidebarFontScale");
+    const sidebarCountScale = makeRangeRow("Inbox Counts", "gmcSidebarCountScale", 85, 175, 5, "sidebarCountScale");
+    const sidebarIconScale = makeRangeRow("Sidebar Icons", "gmcSidebarIconScale", 85, 150, 5, "sidebarIconScale");
+    const composeBtnScale = makeRangeRow("Compose Button", "gmcComposeBtnScale", 75, 150, 5, "composeBtnScale");
+    const sidebarScaleGrid = makeEl("div", "slider-grid");
+    sidebarScaleGrid.appendChild(sidebarFontScale.row);
+    sidebarScaleGrid.appendChild(sidebarCountScale.row);
+    sidebarScaleGrid.appendChild(sidebarIconScale.row);
+    sidebarScaleGrid.appendChild(composeBtnScale.row);
+    sidebarScaleCard.appendChild(sidebarScaleHeader);
+    sidebarScaleCard.appendChild(sidebarScaleGrid);
+
+    // Gmail Header Logo Card
     const logoCard = makeEl("div", "card");
     const logoHeader = makeEl("div", "card-header");
     logoHeader.appendChild(makeEl("span", "card-title", "Gmail Header Logo"));
@@ -2244,8 +1917,7 @@
     logoHeader.appendChild(logoBadge);
 
     const logoGrid = makeEl("div", "logo-grid");
-    const logoButtons = [];
-    for (const logoItem of GMC.HEADER_LOGOS || []) {
+    const logoButtons = (GMC.HEADER_LOGOS || []).map((logoItem) => {
       const btn = makeEl("button", logoItem.id === "terminal" ? "logo-btn logo-btn-mono" : "logo-btn");
       btn.type = "button";
       btn.dataset.headerLogo = logoItem.id;
@@ -2260,52 +1932,75 @@
         currentSettings.headerLogo = logoItem.id;
         emitChange(true);
       });
-      logoButtons.push(btn);
       logoGrid.appendChild(btn);
-    }
+      return btn;
+    });
     logoCard.appendChild(logoHeader);
     logoCard.appendChild(logoGrid);
 
-    themesLeftCol.appendChild(presetCard);
-    themesLeftCol.appendChild(savedThemesCard);
-    themesRightCol.appendChild(colorsCard);
+    // Top Bar Shortcut Card
+    const shortcutCard = makeEl("div", "card");
+    const shortcutToggle = makeToggleRow(
+      "Show Settings Button in Top Bar",
+      "gmcShowHeaderBtn",
+      "Show or hide the extension Settings button next to Gmail's Settings gear",
+      (checked) => {
+        currentSettings.showHeaderButton = checked;
+        emitChange(true);
+      }
+    );
+    shortcutCard.appendChild(shortcutToggle.row);
 
-    themesPanel.appendChild(themesLeftCol);
-    themesPanel.appendChild(themesRightCol);
+    leftCol.appendChild(spacingCard);
+    leftCol.appendChild(linesCard);
+    leftCol.appendChild(emailCard);
+    rightCol.appendChild(sidebarScaleCard);
+    rightCol.appendChild(logoCard);
+    rightCol.appendChild(shortcutCard);
+    panel.appendChild(leftCol);
+    panel.appendChild(rightCol);
 
-    layoutLeftCol.appendChild(spacingCard);
-    layoutLeftCol.appendChild(linesCard);
-    layoutLeftCol.appendChild(emailCard);
-    layoutRightCol.appendChild(sidebarScaleCard);
-    layoutRightCol.appendChild(logoCard);
-    layoutRightCol.appendChild(shortcutCard);
+    Object.assign(refsOut, {
+      cornerRadius,
+      emailGap,
+      rowPaddingY,
+      fontScale,
+      lineWidth,
+      emailLineWidth,
+      lineOpacity,
+      lineColorBtn,
+      lineColorSwatch,
+      lineColorHex,
+      emailModeButtons,
+      sidebarFontScale,
+      sidebarIconScale,
+      sidebarCountScale,
+      composeBtnScale,
+      logoBadge,
+      logoButtons,
+      showHeaderButton: shortcutToggle.input
+    });
 
-    layoutPanel.appendChild(layoutLeftCol);
-    layoutPanel.appendChild(layoutRightCol);
+    return panel;
+  }
 
-    // Tab 2: Unread Emails
-    const unreadLeftCol = makeEl("div", "col");
-    const unreadRightCol = makeEl("div", "col");
+  function buildUnreadTab(refsOut, picker) {
+    const panel = makeEl("div", "tab-panel");
+    panel.dataset.tabPanel = "unread";
+    panel.setAttribute("role", "tabpanel");
 
+    const leftCol = makeEl("div", "col");
+    const rightCol = makeEl("div", "col");
+
+    // Highlight Color & Tint Card
     const unreadColorCard = makeEl("div", "card");
     const unreadColorHeader = makeEl("div", "card-header");
     unreadColorHeader.appendChild(makeEl("span", "card-title", "Highlight Color & Tint"));
 
-    const matchAccentRow = makeEl("div", "toggle-row");
-    const matchAccentLabel = makeEl("label", "toggle-label", "Match Theme Accent Color");
-    matchAccentLabel.htmlFor = "gmcUnreadUseAccent";
-    const matchAccentSwitch = makeEl("label", "switch");
-    const unreadUseAccentInput = makeEl("input");
-    unreadUseAccentInput.type = "checkbox";
-    unreadUseAccentInput.id = "gmcUnreadUseAccent";
-    unreadUseAccentInput.addEventListener("change", () => {
-      currentSettings.unreadUseAccentColor = unreadUseAccentInput.checked;
+    const matchAccentToggle = makeToggleRow("Match Theme Accent Color", "gmcUnreadUseAccent", "", (checked) => {
+      currentSettings.unreadUseAccentColor = checked;
       emitChange(true);
     });
-    matchAccentSwitch.appendChild(unreadUseAccentInput);
-    matchAccentSwitch.appendChild(makeEl("span", "slider"));
-    matchAccentRow.appendChild(matchAccentLabel);
-    matchAccentRow.appendChild(matchAccentSwitch);
 
     const customUnreadRow = makeEl("div", "inline-color-row");
     const customUnreadLabel = makeEl("label", "toggle-label", "Unread Highlight Color");
@@ -2318,7 +2013,7 @@
     const unreadColorHex = makeEl("span", "hex-code");
     unreadColorBtn.appendChild(unreadColorSwatch);
     unreadColorBtn.appendChild(unreadColorHex);
-    bindColorTrigger(unreadColorBtn, {
+    picker.bindTrigger(unreadColorBtn, {
       label: "Unread Highlight Color",
       getCurrentColor: () => GMC.computeThemeTokens(currentSettings).vars["--gmc-unread-accent"],
       getSnapshot: () => ({
@@ -2339,45 +2034,35 @@
     customUnreadRow.appendChild(customUnreadLabel);
     customUnreadRow.appendChild(unreadColorBtn);
 
-    const unreadBgBoost = makeRangeRow("Unread Background Boost", "gmcUnreadBgBoost", 0, 40, 5);
-    unreadBgBoost.input.addEventListener("input", () => {
-      currentSettings.unreadBgBoost = Number(unreadBgBoost.input.value);
-      emitChange(false);
-    });
-
-    const unreadBorderRow = makeEl("div", "toggle-row");
-    const unreadBorderLabel = makeEl("label", "toggle-label", "Highlight Unread Card Border");
-    unreadBorderLabel.htmlFor = "gmcUnreadBorder";
-    const unreadBorderSwitch = makeEl("label", "switch");
-    unreadBorderSwitch.title = "Adds an accent-tinted border around unread rows (especially visible with Email Gap)";
-    const unreadBorderInput = makeEl("input");
-    unreadBorderInput.type = "checkbox";
-    unreadBorderInput.id = "gmcUnreadBorder";
-    unreadBorderInput.addEventListener("change", () => {
-      currentSettings.unreadBorderBoost = unreadBorderInput.checked;
-      emitChange(true);
-    });
-    unreadBorderSwitch.appendChild(unreadBorderInput);
-    unreadBorderSwitch.appendChild(makeEl("span", "slider"));
-    unreadBorderRow.appendChild(unreadBorderLabel);
-    unreadBorderRow.appendChild(unreadBorderSwitch);
+    const unreadBgBoost = makeRangeRow("Unread Background Boost", "gmcUnreadBgBoost", 0, 40, 5, "unreadBgBoost");
+    const unreadBorderToggle = makeToggleRow(
+      "Highlight Unread Card Border",
+      "gmcUnreadBorder",
+      "Adds an accent-tinted border around unread rows (especially visible with Email Gap)",
+      (checked) => {
+        currentSettings.unreadBorderBoost = checked;
+        emitChange(true);
+      }
+    );
 
     unreadColorCard.appendChild(unreadColorHeader);
-    unreadColorCard.appendChild(matchAccentRow);
+    unreadColorCard.appendChild(matchAccentToggle.row);
     unreadColorCard.appendChild(customUnreadRow);
     unreadColorCard.appendChild(unreadBgBoost.row);
-    unreadColorCard.appendChild(unreadBorderRow);
-    unreadLeftCol.appendChild(unreadColorCard);
+    unreadColorCard.appendChild(unreadBorderToggle.row);
+    leftCol.appendChild(unreadColorCard);
 
+    // Unread Indicators Card
     const unreadMarkersCard = makeEl("div", "card");
     const unreadMarkersHeader = makeEl("div", "card-header");
     unreadMarkersHeader.appendChild(makeEl("span", "card-title", "Unread Indicators"));
     const unreadQuickActions = makeEl("div", "card-actions");
+
     const unreadBalancedBtn = makeEl("button", "btn", "Balanced");
     unreadBalancedBtn.type = "button";
     unreadBalancedBtn.title = "Apply a clean left bar, dot, accent timestamp, and subtle background boost";
     unreadBalancedBtn.addEventListener("click", () => {
-      closeColorPicker();
+      picker.close();
       currentSettings.unreadStripeWidth = 3;
       currentSettings.unreadDot = true;
       currentSettings.unreadTimeMode = "accent";
@@ -2385,11 +2070,12 @@
       currentSettings.unreadBorderBoost = false;
       emitChange(true);
     });
+
     const unreadResetBtn = makeEl("button", "btn btn-danger", "Clear");
     unreadResetBtn.type = "button";
     unreadResetBtn.title = "Turn off extra unread highlights";
     unreadResetBtn.addEventListener("click", () => {
-      closeColorPicker();
+      picker.close();
       currentSettings.unreadUseAccentColor = GMC.DEFAULT_SETTINGS.unreadUseAccentColor;
       currentSettings.unreadAccentColor = currentSettings.accentColor;
       currentSettings.unreadStripeWidth = 0;
@@ -2399,37 +2085,21 @@
       currentSettings.unreadBgBoost = 0;
       emitChange(true);
     });
+
     unreadQuickActions.appendChild(unreadBalancedBtn);
     unreadQuickActions.appendChild(unreadResetBtn);
     unreadMarkersHeader.appendChild(unreadQuickActions);
 
-    const unreadStripeWidth = makeRangeRow("Left Accent Stripe", "gmcUnreadStripeWidth", 0, 6, 1);
-    unreadStripeWidth.input.addEventListener("input", () => {
-      currentSettings.unreadStripeWidth = Number(unreadStripeWidth.input.value);
-      emitChange(false);
-    });
-
-    const unreadDotRow = makeEl("div", "toggle-row");
-    const unreadDotLabel = makeEl("label", "toggle-label", "Unread Dot Next to Sender");
-    unreadDotLabel.htmlFor = "gmcUnreadDot";
-    const unreadDotSwitch = makeEl("label", "switch");
-    const unreadDotInput = makeEl("input");
-    unreadDotInput.type = "checkbox";
-    unreadDotInput.id = "gmcUnreadDot";
-    unreadDotInput.addEventListener("change", () => {
-      currentSettings.unreadDot = unreadDotInput.checked;
+    const unreadStripeWidth = makeRangeRow("Left Accent Stripe", "gmcUnreadStripeWidth", 0, 6, 1, "unreadStripeWidth");
+    const unreadDotToggle = makeToggleRow("Unread Dot Next to Sender", "gmcUnreadDot", "", (checked) => {
+      currentSettings.unreadDot = checked;
       emitChange(true);
     });
-    unreadDotSwitch.appendChild(unreadDotInput);
-    unreadDotSwitch.appendChild(makeEl("span", "slider"));
-    unreadDotRow.appendChild(unreadDotLabel);
-    unreadDotRow.appendChild(unreadDotSwitch);
 
     const timeModeLabel = makeEl("div", "control-label-group");
     timeModeLabel.appendChild(makeEl("span", "", "Timestamp & NEW Badge"));
     const timeModeGrid = makeEl("div", "time-mode-grid");
-    const unreadTimeButtons = [];
-    for (const modeDef of GMC.UNREAD_TIME_MODES || []) {
+    const unreadTimeButtons = (GMC.UNREAD_TIME_MODES || []).map((modeDef) => {
       const btn = makeEl("button", "mode-btn", modeDef.label);
       btn.type = "button";
       btn.dataset.unreadTime = modeDef.id;
@@ -2437,24 +2107,23 @@
         currentSettings.unreadTimeMode = modeDef.id;
         emitChange(true);
       });
-      unreadTimeButtons.push(btn);
       timeModeGrid.appendChild(btn);
-    }
+      return btn;
+    });
 
     unreadMarkersCard.appendChild(unreadMarkersHeader);
     unreadMarkersCard.appendChild(unreadStripeWidth.row);
-    unreadMarkersCard.appendChild(unreadDotRow);
+    unreadMarkersCard.appendChild(unreadDotToggle.row);
     unreadMarkersCard.appendChild(timeModeLabel);
     unreadMarkersCard.appendChild(timeModeGrid);
-    unreadRightCol.appendChild(unreadMarkersCard);
+    rightCol.appendChild(unreadMarkersCard);
 
-    // Full-width Live Row Preview
+    // Full-Width Live Preview Card
     const unreadPreviewCard = makeEl("div", "card tab-panel-full");
     const unreadPreviewHeader = makeEl("div", "card-header");
     unreadPreviewHeader.appendChild(makeEl("span", "card-title", "Live Preview (Unread vs. Read)"));
     unreadPreviewHeader.appendChild(makeEl("span", "helper-text", "Updates live with your active theme colors"));
 
-    const unreadPreviewBox = makeEl("div", "unread-preview-list");
     const buildPreviewRow = (isUnread, senderText, subjectText, snippetText, timeText) => {
       const row = makeEl("div", isUnread ? "unread-preview-row is-unread" : "unread-preview-row");
       if (isUnread) {
@@ -2474,6 +2143,7 @@
       return row;
     };
 
+    const unreadPreviewBox = makeEl("div", "unread-preview-list");
     const unreadPreviewRow = buildPreviewRow(
       true,
       "Maya Lin",
@@ -2490,131 +2160,393 @@
     );
     unreadPreviewBox.appendChild(unreadPreviewRow);
     unreadPreviewBox.appendChild(readPreviewRow);
-
     unreadPreviewCard.appendChild(unreadPreviewHeader);
     unreadPreviewCard.appendChild(unreadPreviewBox);
 
-    unreadPanel.appendChild(unreadLeftCol);
-    unreadPanel.appendChild(unreadRightCol);
-    unreadPanel.appendChild(unreadPreviewCard);
+    panel.appendChild(leftCol);
+    panel.appendChild(rightCol);
+    panel.appendChild(unreadPreviewCard);
 
-    body.appendChild(themesPanel);
-    body.appendChild(layoutPanel);
-    body.appendChild(unreadPanel);
+    Object.assign(refsOut, {
+      unreadUseAccent: matchAccentToggle.input,
+      unreadColorBtn,
+      unreadColorSwatch,
+      unreadColorHex,
+      unreadBgBoost,
+      unreadBorderBoost: unreadBorderToggle.input,
+      unreadStripeWidth,
+      unreadDot: unreadDotToggle.input,
+      unreadTimeButtons,
+      unreadPreviewBox,
+      unreadPreviewRow
+    });
+
+    return panel;
+  }
+
+  /* ========================================================================
+     5. Modal Rendering & Saved Theme Grid
+     ======================================================================== */
+
+  function getSavedThemesRenderSig(list) {
+    return list.map((t) => `${t.id}\0${t.label}\0${t.bgSurface}\0${t.accentColor}`).join("\n");
+  }
+
+  function renderSavedThemesGrid(savedThemes) {
+    if (!refs || !refs.savedThemesGrid) {
+      return;
+    }
+    const savedSig = getSavedThemesRenderSig(savedThemes);
+    if (refs.renderedSavedSig === savedSig) {
+      return;
+    }
+    refs.renderedSavedSig = savedSig;
+    refs.savedThemesGrid.textContent = "";
+    refs.savedThemeItems = [];
+
+    if (savedThemes.length === 0) {
+      refs.savedThemesGrid.appendChild(
+        makeEl("div", "empty-hint", "Adjust colors on the right and save a custom theme.")
+      );
+      return;
+    }
+
+    for (const themeItem of savedThemes) {
+      const themeId = themeItem.id;
+      const itemWrap = makeEl("div", "saved-theme-item");
+      itemWrap.dataset.savedPreset = themeId;
+
+      const applyBtn = makeEl("button", "saved-theme-apply");
+      applyBtn.type = "button";
+      applyBtn.title = `Apply ${themeItem.label}`;
+      const swatch = makeEl("span", "swatch");
+      swatch.style.backgroundColor = themeItem.bgSurface;
+      swatch.style.borderColor = themeItem.accentColor;
+      applyBtn.appendChild(swatch);
+      applyBtn.appendChild(makeEl("span", "preset-name", themeItem.label));
+      applyBtn.addEventListener("click", () => {
+        if (typeof refs.closeColorPicker === "function") {
+          refs.closeColorPicker();
+        }
+        const latestItem = (currentSettings.customThemes || []).find((entry) => entry.id === themeId) || themeItem;
+        currentSettings = GMC.applyThemeColors(currentSettings, latestItem, themeId);
+        refs.statusNote.textContent = `Applied "${latestItem.label}" colors.`;
+        emitChange(true);
+      });
+
+      const delBtn = makeEl("button", "saved-theme-del", "x");
+      delBtn.type = "button";
+      delBtn.title = `Delete ${themeItem.label}`;
+      delBtn.setAttribute("aria-label", `Delete theme ${themeItem.label}`);
+      delBtn.addEventListener("click", () => {
+        const nextList = (currentSettings.customThemes || []).filter((entry) => entry.id !== themeId);
+        const nextPreset = currentSettings.preset === themeId ? "custom" : currentSettings.preset;
+        currentSettings = GMC.sanitizeSettings({
+          ...currentSettings,
+          preset: nextPreset,
+          customThemes: nextList
+        });
+        refs.statusNote.textContent = `Deleted "${themeItem.label}".`;
+        emitChange(true);
+      });
+
+      itemWrap.appendChild(applyBtn);
+      itemWrap.appendChild(delBtn);
+      refs.savedThemesGrid.appendChild(itemWrap);
+      refs.savedThemeItems.push(itemWrap);
+    }
+  }
+
+  function renderUnreadPreview(tokens, s) {
+    if (!refs.unreadPreviewBox || !refs.unreadPreviewRow) {
+      return;
+    }
+    const boxStyle = refs.unreadPreviewBox.style;
+    boxStyle.setProperty("--gmc-u-canvas", tokens.vars["--gmc-bg-canvas"]);
+    boxStyle.setProperty("--gmc-u-surface", tokens.vars["--gmc-bg-surface"]);
+    boxStyle.setProperty("--gmc-u-unread", tokens.vars["--gmc-bg-unread"]);
+    boxStyle.setProperty("--gmc-u-text", tokens.vars["--gmc-text-primary"]);
+    boxStyle.setProperty("--gmc-u-muted", tokens.vars["--gmc-text-muted"]);
+    boxStyle.setProperty("--gmc-u-accent", tokens.vars["--gmc-unread-accent"]);
+    boxStyle.setProperty("--gmc-u-accent-text", tokens.vars["--gmc-unread-accent-text"]);
+    boxStyle.setProperty("--gmc-u-line", tokens.vars["--gmc-line-color"]);
+    boxStyle.setProperty("--gmc-u-border", tokens.vars["--gmc-unread-border"]);
+    boxStyle.setProperty(
+      "--gmc-u-border-effective",
+      s.unreadBorderBoost ? tokens.vars["--gmc-unread-border"] : tokens.vars["--gmc-line-color"]
+    );
+    boxStyle.setProperty("--gmc-u-time-pill", tokens.vars["--gmc-unread-time-pill"]);
+    boxStyle.setProperty("--gmc-u-stripe", `${s.unreadStripeWidth}px`);
+    boxStyle.setProperty("--gmc-u-radius", `${Math.min(Math.round(s.cornerRadius * 0.65), 14)}px`);
+    boxStyle.setProperty("--gmc-u-gap", `${Math.max(Math.min(s.emailGap, 10), 4)}px`);
+
+    refs.unreadPreviewRow.dataset.dot = s.unreadDot ? "true" : "false";
+    refs.unreadPreviewRow.dataset.timeMode = s.unreadTimeMode;
+  }
+
+  function syncRangeControl(ctrl, rawVal, badgeText) {
+    ctrl.input.value = String(rawVal);
+    ctrl.badge.textContent = badgeText;
+  }
+
+  function renderModal() {
+    if (!refs) {
+      return;
+    }
+    const s = currentSettings;
+    refs.enabled.checked = s.enabled;
+    refs.showHeaderButton.checked = s.showHeaderButton;
+
+    const presetInfo = GMC.PRESETS[s.preset];
+    const savedThemes = Array.isArray(s.customThemes) ? s.customThemes : [];
+    const activeSaved = savedThemes.find((item) => item.id === s.preset);
+    refs.presetBadge.textContent = presetInfo ? presetInfo.label : (activeSaved ? activeSaved.label : "Custom");
+
+    for (const btn of refs.presetButtons) {
+      btn.classList.toggle("active", btn.dataset.preset === s.preset);
+    }
+
+    if (refs.savedThemesCountBadge) {
+      refs.savedThemesCountBadge.textContent = `${savedThemes.length} saved`;
+    }
+    renderSavedThemesGrid(savedThemes);
+    for (const itemWrap of refs.savedThemeItems || []) {
+      itemWrap.classList.toggle("active", itemWrap.dataset.savedPreset === s.preset);
+    }
+
+    for (const btn of refs.emailModeButtons) {
+      btn.classList.toggle("active", btn.dataset.emailMode === s.emailBodyMode);
+    }
+
+    const tokens = GMC.computeThemeTokens(s);
+    if (refs.dialog) {
+      refs.dialog.style.setProperty("--gmc-preview-accent", tokens.vars["--gmc-accent"]);
+      refs.dialog.style.setProperty("--gmc-preview-header-text", tokens.vars["--gmc-header-text"]);
+      refs.dialog.style.setProperty("--gmc-preview-header-bg", tokens.vars["--gmc-bg-header"]);
+    }
+
+    const logoInfo = (GMC.HEADER_LOGOS || []).find((item) => item.id === s.headerLogo);
+    if (refs.logoBadge) {
+      refs.logoBadge.textContent = logoInfo ? logoInfo.label : "Default";
+    }
+    for (const btn of refs.logoButtons) {
+      btn.classList.toggle("active", btn.dataset.headerLogo === s.headerLogo);
+    }
+
+    const opacityPct = Math.round(s.lineOpacity * 100);
+    refs.lineColorSwatch.style.backgroundColor = s.lineColor;
+    refs.lineColorHex.textContent = s.lineColor.toUpperCase();
+
+    syncRangeControl(refs.shadeOffset, s.shadeOffset, `${s.shadeOffset > 0 ? "+" : ""}${s.shadeOffset}%`);
+    syncRangeControl(refs.lineWidth, s.lineWidth, `${s.lineWidth} px`);
+    syncRangeControl(refs.emailLineWidth, s.emailLineWidth, `${s.emailLineWidth} px`);
+    syncRangeControl(refs.lineOpacity, opacityPct, `${opacityPct}%`);
+    syncRangeControl(refs.cornerRadius, s.cornerRadius, `${s.cornerRadius} px`);
+    syncRangeControl(refs.emailGap, s.emailGap, `${s.emailGap} px`);
+    syncRangeControl(refs.rowPaddingY, s.rowPaddingY, `${s.rowPaddingY} px`);
+    syncRangeControl(refs.fontScale, s.fontScale, `${s.fontScale}%`);
+    syncRangeControl(refs.sidebarFontScale, s.sidebarFontScale, `${s.sidebarFontScale}%`);
+    syncRangeControl(refs.sidebarIconScale, s.sidebarIconScale, `${s.sidebarIconScale}%`);
+    syncRangeControl(refs.sidebarCountScale, s.sidebarCountScale, `${s.sidebarCountScale}%`);
+    syncRangeControl(refs.composeBtnScale, s.composeBtnScale, `${s.composeBtnScale}%`);
+
+    for (const [key, swatch] of Object.entries(refs.colorSwatches)) {
+      const tokenVar = OPTIONAL_TOKEN_MAP[key];
+      swatch.style.backgroundColor = s[key] || (tokenVar ? tokens.vars[tokenVar] : "");
+      if (swatch.parentElement) {
+        swatch.parentElement.title = s[key]
+          ? s[key].toUpperCase()
+          : (tokenVar ? "Auto (computed from theme)" : "");
+      }
+    }
+
+    const activeUnreadColor = tokens.vars["--gmc-unread-accent"];
+    refs.unreadUseAccent.checked = s.unreadUseAccentColor;
+    refs.unreadColorSwatch.style.backgroundColor = activeUnreadColor;
+    refs.unreadColorHex.textContent = activeUnreadColor.toUpperCase();
+    refs.unreadBorderBoost.checked = s.unreadBorderBoost;
+    refs.unreadDot.checked = s.unreadDot;
+    syncRangeControl(refs.unreadBgBoost, s.unreadBgBoost, `+${s.unreadBgBoost}%`);
+    syncRangeControl(
+      refs.unreadStripeWidth,
+      s.unreadStripeWidth,
+      s.unreadStripeWidth > 0 ? `${s.unreadStripeWidth} px` : "Off"
+    );
+
+    for (const btn of refs.unreadTimeButtons) {
+      btn.classList.toggle("active", btn.dataset.unreadTime === s.unreadTimeMode);
+    }
+
+    renderUnreadPreview(tokens, s);
+  }
+
+  /* ========================================================================
+     6. Modal Dragging & Lifecycle API
+     ======================================================================== */
+
+  function setupDragging(headerEl, dialogEl, onDragStart) {
+    let dragging = false;
+    let startX = 0;
+    let startY = 0;
+    let originX = 0;
+    let originY = 0;
+    let dragBounds = null;
+
+    headerEl.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0 || e.target.closest("button, label, input")) {
+        return;
+      }
+      if (typeof onDragStart === "function") {
+        onDragStart();
+      }
+      const rect = dialogEl.getBoundingClientRect();
+      const baseLeft = rect.left - dragOffset.x;
+      const baseTop = rect.top - dragOffset.y;
+      const vw = globalScope.innerWidth || document.documentElement.clientWidth || 1024;
+      const vh = globalScope.innerHeight || document.documentElement.clientHeight || 768;
+      dragBounds = {
+        minX: 8 - baseLeft - rect.width * 0.75,
+        maxX: vw - 8 - rect.width * 0.25 - baseLeft,
+        minY: 8 - baseTop,
+        maxY: Math.max(8 - baseTop, vh - 48 - baseTop)
+      };
+      dragging = true;
+      startX = e.clientX;
+      startY = e.clientY;
+      originX = dragOffset.x;
+      originY = dragOffset.y;
+      headerEl.setPointerCapture(e.pointerId);
+    });
+
+    headerEl.addEventListener("pointermove", (e) => {
+      if (!dragging) {
+        return;
+      }
+      let nextX = originX + (e.clientX - startX);
+      let nextY = originY + (e.clientY - startY);
+      if (dragBounds) {
+        nextX = Math.min(dragBounds.maxX, Math.max(dragBounds.minX, nextX));
+        nextY = Math.min(dragBounds.maxY, Math.max(dragBounds.minY, nextY));
+      }
+      dragOffset.x = nextX;
+      dragOffset.y = nextY;
+      dialogEl.style.transform = `translate(${dragOffset.x}px, ${dragOffset.y}px)`;
+    });
+
+    const endDrag = () => {
+      dragging = false;
+      dragBounds = null;
+    };
+    headerEl.addEventListener("pointerup", endDrag);
+    headerEl.addEventListener("pointercancel", endDrag);
+  }
+
+  function buildModalDom() {
+    const host = makeEl("div");
+    host.id = HOST_ID;
+    host.addEventListener("keyup", (e) => e.stopPropagation());
+    host.addEventListener("keypress", (e) => e.stopPropagation());
+
+    const shadow = host.attachShadow({ mode: "open" });
+    shadow.appendChild(makeEl("style", "", MODAL_CSS));
+
+    const backdrop = makeEl("div", "backdrop");
+    const picker = createColorPickerController(shadow);
+    const refsOut = { closeColorPicker: picker.close };
+
+    const dialog = makeEl("div", "dialog");
+    dialog.tabIndex = -1;
+    dialog.setAttribute("role", "dialog");
+    dialog.setAttribute("aria-label", "Gmail UI Customizer Settings");
+
+    const header = buildModalHeader(refsOut, picker, shadow);
+    setupDragging(header, dialog, picker.close);
+
+    const themesPanel = buildThemesTab(refsOut, picker);
+    const layoutPanel = buildLayoutTab(refsOut, picker);
+    const unreadPanel = buildUnreadTab(refsOut, picker);
+
+    const tabsBar = makeEl("div", "tabs-bar");
+    tabsBar.setAttribute("role", "tablist");
+    const tabEntries = [
+      { id: "themes", label: "Themes & Colors", panel: themesPanel },
+      { id: "layout", label: "Layout", panel: layoutPanel },
+      { id: "unread", label: "Unread Emails", panel: unreadPanel }
+    ].map((entry) => {
+      const btn = makeEl("button", "tab-btn", entry.label);
+      btn.type = "button";
+      btn.dataset.tab = entry.id;
+      btn.setAttribute("role", "tab");
+      tabsBar.appendChild(btn);
+      return { ...entry, btn };
+    });
+
+    const body = makeEl("div", "body");
+    const setActiveTab = (tabId) => {
+      picker.close();
+      activeTab = tabId === "layout" || tabId === "unread" ? tabId : "themes";
+      for (const entry of tabEntries) {
+        const isActive = entry.id === activeTab;
+        entry.btn.classList.toggle("active", isActive);
+        entry.btn.setAttribute("aria-selected", isActive ? "true" : "false");
+        entry.panel.classList.toggle("active", isActive);
+        entry.panel.inert = !isActive;
+      }
+      body.scrollTop = 0;
+    };
+
+    for (const entry of tabEntries) {
+      entry.btn.addEventListener("click", () => setActiveTab(entry.id));
+      body.appendChild(entry.panel);
+    }
     setActiveTab(activeTab);
+
+    let backdropPressStarted = false;
+    let popoverDismissedOnPress = false;
+    host.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        if (picker.isOpen()) {
+          picker.close();
+        } else {
+          closeModal();
+        }
+      }
+      e.stopPropagation();
+    });
+    backdrop.addEventListener("pointerdown", (e) => {
+      const target = e.target;
+      const insidePopover = picker.el.contains(target);
+      const insideTrigger = Boolean(
+        target && typeof target.closest === "function" && target.closest('[data-gmc-color-trigger="true"]')
+      );
+      popoverDismissedOnPress = false;
+      if (picker.isOpen() && !insidePopover && !insideTrigger) {
+        picker.close();
+        popoverDismissedOnPress = true;
+      }
+      backdropPressStarted = !popoverDismissedOnPress && target === backdrop;
+    });
+    backdrop.addEventListener("click", (e) => {
+      if (!popoverDismissedOnPress && backdropPressStarted && e.target === backdrop) {
+        closeModal();
+      }
+      backdropPressStarted = false;
+      popoverDismissedOnPress = false;
+    });
 
     dialog.appendChild(header);
     dialog.appendChild(tabsBar);
     dialog.appendChild(body);
     backdrop.appendChild(dialog);
-    backdrop.appendChild(colorPopover);
+    backdrop.appendChild(picker.el);
     shadow.appendChild(backdrop);
 
-    // Header Actions
-    enabledInput.addEventListener("change", () => {
-      currentSettings.enabled = enabledInput.checked;
-      emitChange(true);
-    });
-
-    resetBtn.addEventListener("click", () => {
-      closeColorPicker();
-      currentSettings = GMC.sanitizeSettings({
-        ...GMC.DEFAULT_SETTINGS,
-        customThemes: currentSettings.customThemes
-      });
-      statusNote.textContent = "Reset to defaults (saved custom themes kept).";
-      emitChange(true);
-    });
-
-    exportBtn.addEventListener("click", () => {
-      const blob = new Blob([JSON.stringify(currentSettings, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = "gmail-ui-customizer-theme.json";
-      shadow.appendChild(anchor);
-      anchor.click();
-      anchor.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      statusNote.textContent = "Theme exported.";
-    });
-
-    importBtn.addEventListener("click", () => {
-      importFile.click();
-    });
-
-    importFile.addEventListener("change", async () => {
-      const file = importFile.files && importFile.files[0];
-      if (!file) {
-        return;
-      }
-      try {
-        const text = await file.text();
-        const parsed = JSON.parse(text);
-        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-          throw new Error("Invalid theme JSON");
-        }
-        const merged = Object.prototype.hasOwnProperty.call(parsed, "customThemes")
-          ? parsed
-          : { ...parsed, customThemes: currentSettings.customThemes };
-        closeColorPicker();
-        currentSettings = GMC.sanitizeSettings(merged);
-        statusNote.textContent = "Theme imported.";
-        emitChange(true);
-      } catch (_err) {
-        statusNote.textContent = "Invalid theme JSON file.";
-      } finally {
-        importFile.value = "";
-      }
-    });
-
-    refs = {
-      dialog,
-      themesTabBtn,
-      layoutTabBtn,
-      unreadTabBtn,
-      enabled: enabledInput,
-      showHeaderButton: showHeaderBtnInput,
-      presetBadge,
-      presetButtons,
-      savedThemesCountBadge,
-      savedThemesGrid,
-      savedThemeItems: [],
-      renderedSavedSig: null,
-      emailModeButtons,
-      logoBadge,
-      logoButtons,
-      shadeOffset,
-      lineColorBtn,
-      lineColorSwatch,
-      lineColorHex,
-      lineWidth,
-      emailLineWidth,
-      lineOpacity,
-      cornerRadius,
-      emailGap,
-      rowPaddingY,
-      fontScale,
-      sidebarFontScale,
-      sidebarIconScale,
-      sidebarCountScale,
-      composeBtnScale,
-      colorSwatches,
-      unreadUseAccent: unreadUseAccentInput,
-      unreadColorBtn,
-      unreadColorSwatch,
-      unreadColorHex,
-      unreadBgBoost,
-      unreadBorderBoost: unreadBorderInput,
-      unreadStripeWidth,
-      unreadDot: unreadDotInput,
-      unreadTimeButtons,
-      unreadPreviewBox,
-      unreadPreviewRow,
-      statusNote,
-      closeColorPicker
-    };
-
+    refsOut.dialog = dialog;
+    refsOut.themesTabBtn = tabEntries[0].btn;
+    refsOut.layoutTabBtn = tabEntries[1].btn;
+    refsOut.unreadTabBtn = tabEntries[2].btn;
+    refs = refsOut;
     hostEl = host;
     return host;
   }
@@ -2640,6 +2572,9 @@
   }
 
   function closeModal() {
+    if (refs && typeof refs.closeColorPicker === "function") {
+      refs.closeColorPicker();
+    }
     if (hostEl && hostEl.isConnected) {
       hostEl.remove();
     }

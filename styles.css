@@ -1111,10 +1111,16 @@ html[data-gmc-enabled="true"] tr.zA .bqY [data-gmc-row-act] {
   transition: background-color 0.14s ease !important;
 }
 
+/* Isolated host graphic reset & child glyph overlay positioning across all icon groups */
 html[data-gmc-enabled="true"] tr.zA .bqY .bqX[data-gmc-row-act="glyph"],
 html[data-gmc-enabled="true"] [data-gmc-tb-glyph="true"],
 html[data-gmc-enabled="true"] [data-gmc-check-glyph="true"],
-html[data-gmc-enabled="true"] [data-gmc-imp-glyph="true"] {
+html[data-gmc-enabled="true"] [data-gmc-imp-glyph="true"],
+html[data-gmc-enabled="true"] [data-gmc-companion-glyph="true"],
+html[data-gmc-enabled="true"] [data-gmc-nav-glyph="true"],
+html[data-gmc-enabled="true"] [data-gmc-thread-glyph="true"],
+html[data-gmc-enabled="true"] [data-gmc-compose-glyph="true"],
+html[data-gmc-enabled="true"] [data-gmc-compose-hdr-glyph="true"] {
   background-image: none !important;
   mask-image: none !important;
   -webkit-mask-image: none !important;
@@ -2415,20 +2421,17 @@ html[data-gmc-enabled="true"] :is(.ZF-zT, .b2P, .Kj-JD, [data-gmc-popover="true"
 html[data-gmc-enabled="true"] :is(.ZF-zT, .b2P, .Kj-JD, [data-gmc-popover="true"], [role="dialog"]:not(.nH.Hd):not(:has(.aoP))) input:is([type="checkbox"], [type="radio"]):not(.bs1):checked {
   background-color: var(--gmc-accent) !important;
   border-color: var(--gmc-accent) !important;
+  background-position: center !important;
+  background-repeat: no-repeat !important;
+  background-size: 13px 13px !important;
 }
 
 html[data-gmc-enabled="true"][data-gmc-accent-scheme="light"] :is(.ZF-zT, .b2P, .Kj-JD, [data-gmc-popover="true"], [role="dialog"]:not(.nH.Hd):not(:has(.aoP))) input[type="checkbox"]:not(.bs1):checked {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23101216' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' d='M3.5 8.5L6.5 11.5L12.5 4.5'/%3E%3C/svg%3E") !important;
-  background-position: center !important;
-  background-repeat: no-repeat !important;
-  background-size: 13px 13px !important;
 }
 
 html[data-gmc-enabled="true"][data-gmc-accent-scheme="dark"] :is(.ZF-zT, .b2P, .Kj-JD, [data-gmc-popover="true"], [role="dialog"]:not(.nH.Hd):not(:has(.aoP))) input[type="checkbox"]:not(.bs1):checked {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' d='M3.5 8.5L6.5 11.5L12.5 4.5'/%3E%3C/svg%3E") !important;
-  background-position: center !important;
-  background-repeat: no-repeat !important;
-  background-size: 13px 13px !important;
 }
 
 html[data-gmc-enabled="true"] :is(.ZF-zT, .b2P, .Kj-JD, [data-gmc-popover="true"], [role="dialog"]:not(.nH.Hd):not(:has(.aoP))) input[type="radio"]:not(.bs1):checked {
@@ -2785,12 +2788,6 @@ html[data-gmc-enabled="true"] :is(
   opacity: 1 !important;
 }
 
-html[data-gmc-enabled="true"] [data-gmc-companion-glyph="true"] {
-  background-image: none !important;
-  mask-image: none !important;
-  -webkit-mask-image: none !important;
-}
-
 html[data-gmc-enabled="true"] :is(
   [data-gmc-side-panel-toggle="true"],
   [role="button"][aria-label*="side panel" i],
@@ -2817,7 +2814,7 @@ html[data-gmc-enabled="true"] :is(
 }
 
 /* ==========================================================================
-   9. Icon Contrast Normalization in Dark Schemes
+   9. Icon Contrast Normalization (Checkboxes, Stars, Toolbars & Popovers)
    ========================================================================== */
 
 /* Main toolbar, list checkboxes, stars, and importance arrows (strip circular focus/hover rings).
@@ -3052,6 +3049,10 @@ html[data-gmc-enabled="true"] .T-KT:not(.T-KT-Jp)[data-gmc-star-masked="self"] {
   opacity: 0.96 !important;
 }
 
+/* ==========================================================================
+   10. Footer Sprite Bleed Guards & Header Logo Lockup
+   ========================================================================== */
+
 /* Crop bottom sprite bleed on the Google One external-link icon */
 html[data-gmc-enabled="true"] [data-gmc-footer-icon="true"],
 html[data-gmc-enabled="true"] [data-gmc-footer-before="true"]::before,
@@ -3172,13 +3173,11 @@ html[data-gmc-enabled="true"]:not([data-gmc-header-logo="default"]) header[role=
   fill-opacity: 0.18;
 }
 
-/* Uniform high-contrast color across all sidebar folder & collapse icons (active & inactive) */
-html[data-gmc-enabled="true"] [data-gmc-nav-glyph="true"] {
-  background-image: none !important;
-  mask-image: none !important;
-  -webkit-mask-image: none !important;
-}
+/* ==========================================================================
+   11. Sidebar Folder Icons, User Label SVGs & Companion Rail Contrast
+   ========================================================================== */
 
+/* Uniform high-contrast color across all sidebar folder & collapse icons (active & inactive) */
 html[data-gmc-enabled="true"] div[role="navigation"] :is(
   [class*="aHS-"]:not(.aHS-bnr) .qj,
   .qj[class*="aHS-"]:not(.aHS-bnr),
@@ -3331,6 +3330,10 @@ html[data-gmc-enabled="true"] :is(
   stroke: currentColor !important;
 }
 
+/* ==========================================================================
+   12. Header, Thread & Compose SVG / Sprite Contrast
+   ========================================================================== */
+
 html[data-gmc-enabled="true"][data-gmc-header-scheme] header[role="banner"] svg:not(.gmc-logo-svg) {
   color: var(--gmc-header-text) !important;
   fill: currentColor !important;
@@ -3382,12 +3385,6 @@ html[data-gmc-enabled="true"] [data-gmc-check-svg="true"] :is(path, polygon, rec
 html[data-gmc-enabled="true"] [data-gmc-imp-svg="true"] :is(path, polygon, rect, circle, ellipse, line, polyline)[stroke]:not([stroke="none"]),
 html[data-gmc-enabled="true"] [data-gmc-tb-svg="true"] :is(path, polygon, rect, circle, ellipse, line, polyline)[stroke]:not([stroke="none"]) {
   stroke: currentColor !important;
-}
-
-html[data-gmc-enabled="true"] [data-gmc-thread-glyph="true"] {
-  background-image: none !important;
-  mask-image: none !important;
-  -webkit-mask-image: none !important;
 }
 
 html[data-gmc-enabled="true"] [data-gmc-thread-masked="true"],
@@ -3499,13 +3496,6 @@ html[data-gmc-enabled="true"][data-gmc-sidebar-scheme] div[role="navigation"] :i
 }
 
 /* Compose header (_ / expand / close) & compose toolbar / formatting icon contrast */
-html[data-gmc-enabled="true"] [data-gmc-compose-glyph="true"],
-html[data-gmc-enabled="true"] [data-gmc-compose-hdr-glyph="true"] {
-  background-image: none !important;
-  mask-image: none !important;
-  -webkit-mask-image: none !important;
-}
-
 html[data-gmc-enabled="true"] [data-gmc-compose-masked="true"],
 html[data-gmc-enabled="true"] [data-gmc-compose-before-masked="true"]::before,
 html[data-gmc-enabled="true"] [data-gmc-compose-after-masked="true"]::after,
