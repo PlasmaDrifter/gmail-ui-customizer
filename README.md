@@ -7,21 +7,21 @@ Firefox Manifest V3 WebExtension for customizing Gmail's visual theme, surface d
 ## Screenshots
 
 ### In-Page Settings Modal
-| Theme & Layout Settings | Unread Emails Settings |
+| Themes & Colors (`Tokyo Night`) | Layout (`Soft Sage`) |
 | --- | --- |
-| ![Settings Panel Open in Gmail](screenshots/settings-panel-omarchy.png) | ![Unread Emails Settings Tab](screenshots/unread-emails-settings.png) |
+| ![Themes & Colors Settings Tab](screenshots/themes-settings.png) | ![Layout Settings Tab](screenshots/layout-settings.png) |
 
-### Theme & Layout Views
-| Omarchy Theme (Inbox) | Border & Roundness Settings |
+### Unread Emails Settings (`Warm Charcoal`)
+![Unread Emails Settings Tab](screenshots/unread-settings.png)
+
+### Varied Theme & Border Views
+| Tokyo Night (`22 px` Radius, `3.5 px` Borders, `NEW` Badge) | Warm Paper Light (`22 px` Radius, `3.5 px` Borders, `Time Pill`) |
 | --- | --- |
-| ![Omarchy Inbox](screenshots/omarchy-inbox.png) | ![Midnight OLED Border & Roundness Settings](screenshots/border-roundness-settings.png) |
+| ![Tokyo Night Rounded Borders Theme](screenshots/theme-tokyo-night.png) | ![Warm Paper Light Rounded Theme](screenshots/theme-warm-paper.png) |
 
-| Bold Borders & Rounded Email Cards | Open Email Thread (`Theme Colors` Mode) |
+| Everforest Dark (Flat List Rows) | Omarchy (Navy & Peach Contrast) |
 | --- | --- |
-| ![Soft Slate Bold Borders & Cards](screenshots/bold-borders-rounded-cards.png) | ![Open Email Thread in Omarchy](screenshots/open-email-omarchy.png) |
-
-### Light Palette Example
-![Soft Sage Light Theme](screenshots/soft-sage-light.png)
+| ![Everforest Dark Theme](screenshots/theme-everforest.png) | ![Omarchy Theme](screenshots/theme-omarchy.png) |
 
 ---
 
