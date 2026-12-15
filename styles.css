@@ -538,14 +538,23 @@ html[data-gmc-enabled="true"] .aeH {
   box-sizing: border-box !important;
 }
 
-html[data-gmc-enabled="true"] .aeH:has(.G-atb, [gh="tm"], .T-I, [role="button"]),
-html[data-gmc-enabled="true"] .G-atb:not(.aeH .G-atb),
-html[data-gmc-enabled="true"] [gh="tm"]:not(.aeH *):not(:has(.G-atb)) {
+html[data-gmc-enabled="true"] .aeH:has(
+  .G-atb:not([hidden]):not([aria-hidden="true"]):not(:empty):not([style*="display: none"]):not([style*="display:none"]):not([style*="visibility: hidden"]):not([style*="height: 0"]):not([style*="height:0"]),
+  [gh="tm"]:not([hidden]):not([aria-hidden="true"]):not(:empty):not([style*="display: none"]):not([style*="display:none"]):not([style*="visibility: hidden"]):not([style*="height: 0"]):not([style*="height:0"]),
+  .T-I:not([hidden]):not([aria-hidden="true"]):not([style*="display: none"]):not([style*="display:none"]):not([style*="visibility: hidden"]),
+  [role="button"]:not([hidden]):not([aria-hidden="true"]):not([style*="display: none"]):not([style*="display:none"]):not([style*="visibility: hidden"])
+):not(.aeH .aeH):not([hidden]):not([aria-hidden="true"]):not(:empty):not([style*="display: none"]):not([style*="display:none"]):not([style*="visibility: hidden"]):not([style*="height: 0"]):not([style*="height:0"]):not([data-gmc-tb-collapsed="true"]),
+html[data-gmc-enabled="true"] .G-atb:not(.aeH .G-atb):not(.G-atb .G-atb):not([hidden]):not([aria-hidden="true"]):not(:empty):not([style*="display: none"]):not([style*="display:none"]):not([style*="visibility: hidden"]):not([style*="height: 0"]):not([style*="height:0"]):not([data-gmc-tb-collapsed="true"]),
+html[data-gmc-enabled="true"] [gh="tm"]:not(.aeH *):not(:has(.G-atb)):not([gh="tm"] [gh="tm"]):not([hidden]):not([aria-hidden="true"]):not(:empty):not([style*="display: none"]):not([style*="display:none"]):not([style*="visibility: hidden"]):not([style*="height: 0"]):not([style*="height:0"]):not([data-gmc-tb-collapsed="true"]) {
   border-bottom: var(--gmc-line-width) solid var(--gmc-line-color) !important;
 }
 
-html[data-gmc-enabled="true"] .aeH .G-atb {
+html[data-gmc-enabled="true"] .aeH .G-atb,
+html[data-gmc-enabled="true"] .aeH [gh="tm"],
+html[data-gmc-enabled="true"] [data-gmc-tb-collapsed="true"] {
+  border: none !important;
   border-bottom: none !important;
+  box-shadow: none !important;
 }
 
 html[data-gmc-enabled="true"] .G-atb:not(.aeH .G-atb) {
@@ -1415,15 +1424,13 @@ html[data-gmc-enabled="true"] div[role="main"] :is(.aJv, .a6k, .aJi, .b5, .aHU) 
   color: var(--gmc-text-primary) !important;
 }
 
-html[data-gmc-enabled="true"] .ya,
-html[data-gmc-enabled="true"] .ya > div,
-html[data-gmc-enabled="true"] .b8.UC,
-html[data-gmc-enabled="true"] .vh,
-html[data-gmc-enabled="true"] .a8k,
-html[data-gmc-enabled="true"] .aAT,
-html[data-gmc-enabled="true"] .aE3,
-html[data-gmc-enabled="true"] .aDG,
-html[data-gmc-enabled="true"] .aKq {
+html[data-gmc-enabled="true"] .b8.UC {
+  background-color: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+html[data-gmc-enabled="true"] :is(.ya, .ya > div, .vh, .aAT, .aE3, .aDG, .aKq):not(:empty):not([hidden]):not([aria-hidden="true"]):not([style*="display: none"]):not([style*="display:none"]):not([style*="visibility: hidden"]):not([style*="height: 0"]):not([style*="height:0"]):not([data-gmc-tb-collapsed="true"]):not(.b8.UC[aria-hidden="true"] *):not(.b8.UC[style*="display: none"] *):not(.b8.UC[style*="display:none"] *):not(.b8.UC[style*="visibility: hidden"] *):not(.b8.UC[data-gmc-tb-collapsed="true"] *) {
   background-color: var(--gmc-bg-chip) !important;
   color: var(--gmc-text-primary) !important;
   border: var(--gmc-line-width) solid var(--gmc-line-color) !important;
@@ -1441,8 +1448,12 @@ html[data-gmc-enabled="true"] .vh span {
 }
 
 html[data-gmc-enabled="true"] .ya .x2,
-html[data-gmc-enabled="true"] .vh .a8k {
+html[data-gmc-enabled="true"] .vh .a8k,
+html[data-gmc-enabled="true"] .a8k {
   color: var(--gmc-accent) !important;
+  background-color: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
 }
 
 html[data-gmc-enabled="true"] :is(.brc, .brg, .brd) {
@@ -2268,7 +2279,7 @@ html[data-gmc-enabled="true"] [data-gmc-search-link="true"] {
 }
 
 /* Menus, Dropdowns & Search Filter Popovers (excluding inline Compose recipient listboxes) */
-html[data-gmc-enabled="true"] [data-gmc-popover="true"]:not(:has(.ZF-zT, .b2P, .Kj-JD, .J-M, [role="dialog"], [role="menu"], [role="listbox"].ah)),
+html[data-gmc-enabled="true"] [data-gmc-popover="true"]:not(.b8):not(.UC):not(.vh):not(:empty):not([hidden]):not([aria-hidden="true"]):not([style*="display: none"]):not([style*="display:none"]):not([style*="visibility: hidden"]):not([data-gmc-tb-collapsed="true"]):not(:has(.ZF-zT, .b2P, .Kj-JD, .J-M, [role="dialog"], [role="menu"], [role="listbox"].ah)),
 html[data-gmc-enabled="true"] [role="menu"],
 html[data-gmc-enabled="true"] [role="listbox"]:not(.M9 [role="listbox"]):not(.aoP [role="listbox"]):not(.ZF-zT [role="listbox"]):not(.b2P [role="listbox"]):not(.Kj-JD [role="listbox"]):not([role="dialog"] [role="listbox"]):not(form[role="search"] [role="listbox"]),
 html[data-gmc-enabled="true"] :is(.M9, .aoP, .ZF-zT, .b2P, .Kj-JD, [role="dialog"]) [role="listbox"]:is(.ah, :has([role="option"], [role="menuitem"], .J-N)),

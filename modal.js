@@ -952,34 +952,101 @@
     .unread-preview-list {
       display: flex;
       flex-direction: column;
-      gap: var(--gmc-u-gap, 4px);
-      padding: 8px;
       border-radius: 9px;
+      border: 1px solid rgba(128, 138, 156, 0.28);
+      overflow: hidden;
+    }
+
+    .unread-preview-list[data-has-gap="false"] {
+      gap: 0;
+      padding: 0;
+      border-radius: 3px;
+      background: var(--gmc-u-surface, #1e2229);
+    }
+
+    .unread-preview-list[data-has-gap="true"] {
+      gap: var(--gmc-u-gap, 6px);
+      padding: 6px;
       background: var(--gmc-u-canvas, #14161a);
-      border: 1px solid #2d3444;
     }
 
     .unread-preview-row {
       display: flex;
       align-items: center;
       gap: 10px;
-      padding: 9px 12px;
-      border-radius: var(--gmc-u-radius, 8px);
-      border: 1px solid var(--gmc-u-line, #383f4c);
+      padding: var(--gmc-u-py, 8px) 12px;
       background: var(--gmc-u-surface, #1e2229);
       color: var(--gmc-u-text, #e6e9ef);
-      font-size: 12px;
+      font-size: calc(14px * var(--gmc-u-font-scale, 1));
+      line-height: 1.35;
+    }
+
+    .unread-preview-row:hover {
+      background: var(--gmc-u-hover, var(--gmc-u-surface, #1e2229));
+    }
+
+    .unread-preview-list[data-has-gap="false"] .unread-preview-row {
+      border: none;
+      border-bottom: var(--gmc-u-row-line-w, 1px) solid var(--gmc-u-line, #383f4c);
+      border-radius: 0;
+    }
+
+    .unread-preview-list[data-has-gap="false"] .unread-preview-row:last-child {
+      border-bottom: none;
+    }
+
+    .unread-preview-list[data-has-gap="true"] .unread-preview-row {
+      border: var(--gmc-u-row-line-w, 1px) solid var(--gmc-u-line, #383f4c);
+      border-radius: var(--gmc-u-radius, 8px);
     }
 
     .unread-preview-row.is-unread {
       background: var(--gmc-u-unread, #262d3a);
-      border-color: var(--gmc-u-border-effective, var(--gmc-u-line, #383f4c));
+    }
+
+    .unread-preview-row.is-unread[data-stripe="true"] {
       box-shadow: inset var(--gmc-u-stripe, 0px) 0 0 var(--gmc-u-accent, #6ea8fe);
+    }
+
+    .unread-preview-row.is-unread:hover {
+      background: var(--gmc-u-hover, var(--gmc-u-unread, #262d3a));
+    }
+
+    .unread-preview-list[data-has-gap="true"] .unread-preview-row.is-unread[data-border-boost="true"] {
+      border-color: var(--gmc-u-border, #6ea8fe);
+    }
+
+    .unread-preview-list[data-has-gap="false"] .unread-preview-row.is-unread[data-border-boost="true"] {
+      outline: max(var(--gmc-u-row-line-w, 1px), 1px) solid var(--gmc-u-border, #6ea8fe);
+      outline-offset: calc(-1 * max(var(--gmc-u-row-line-w, 1px), 1px));
+    }
+
+    .preview-icons {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+      color: var(--gmc-u-muted, #9aa3b2);
+      opacity: 0.78;
+    }
+
+    .preview-row-icon {
+      display: block;
+      flex-shrink: 0;
+    }
+
+    .preview-sender-wrap {
+      display: flex;
+      align-items: center;
+      width: 132px;
+      flex-shrink: 0;
+      overflow: hidden;
     }
 
     .preview-dot {
       width: 7px;
       height: 7px;
+      margin-right: 8px;
       border-radius: 50%;
       background: var(--gmc-u-accent, #6ea8fe);
       flex-shrink: 0;
@@ -991,9 +1058,9 @@
     }
 
     .preview-sender {
-      width: 110px;
-      flex-shrink: 0;
-      font-weight: 500;
+      flex: 1 1 auto;
+      min-width: 0;
+      font-weight: 400;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -1022,7 +1089,7 @@
       align-items: center;
       gap: 6px;
       flex-shrink: 0;
-      font-size: 11px;
+      font-size: 12px;
       color: var(--gmc-u-muted, #9aa3b2);
     }
 
@@ -1123,6 +1190,33 @@
       el.textContent = text;
     }
     return el;
+  }
+
+  function makePreviewIcon(kind) {
+    const svgNs = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(svgNs, "svg");
+    svg.setAttribute("viewBox", kind === "checkbox" ? "0 0 18 18" : "0 0 24 24");
+    svg.setAttribute("width", "14");
+    svg.setAttribute("height", "14");
+    svg.setAttribute("class", "preview-row-icon");
+    svg.setAttribute("aria-hidden", "true");
+    const shape = document.createElementNS(svgNs, kind === "checkbox" ? "rect" : "polygon");
+    if (kind === "checkbox") {
+      shape.setAttribute("x", "2.25");
+      shape.setAttribute("y", "2.25");
+      shape.setAttribute("width", "13.5");
+      shape.setAttribute("height", "13.5");
+      shape.setAttribute("rx", "2");
+      shape.setAttribute("stroke-width", "1.5");
+    } else {
+      shape.setAttribute("points", "12 2.5 14.9 8.6 21.6 9.5 16.7 14.2 17.9 20.9 12 17.7 6.1 20.9 7.3 14.2 2.4 9.5 9.1 8.6");
+      shape.setAttribute("stroke-width", "1.6");
+      shape.setAttribute("stroke-linejoin", "round");
+    }
+    shape.setAttribute("fill", "none");
+    shape.setAttribute("stroke", "currentColor");
+    svg.appendChild(shape);
+    return svg;
   }
 
   function makeSwitch(id, titleText, onChange) {
@@ -2122,14 +2216,23 @@
     const unreadPreviewCard = makeEl("div", "card tab-panel-full");
     const unreadPreviewHeader = makeEl("div", "card-header");
     unreadPreviewHeader.appendChild(makeEl("span", "card-title", "Live Preview (Unread vs. Read)"));
-    unreadPreviewHeader.appendChild(makeEl("span", "helper-text", "Updates live with your active theme colors"));
+    unreadPreviewHeader.appendChild(makeEl("span", "helper-text", "Updates live with your active theme & layout settings"));
 
     const buildPreviewRow = (isUnread, senderText, subjectText, snippetText, timeText) => {
       const row = makeEl("div", isUnread ? "unread-preview-row is-unread" : "unread-preview-row");
+      const iconsWrap = makeEl("span", "preview-icons");
+      iconsWrap.setAttribute("aria-hidden", "true");
+      iconsWrap.appendChild(makePreviewIcon("checkbox"));
+      iconsWrap.appendChild(makePreviewIcon("star"));
+      row.appendChild(iconsWrap);
+
+      const senderWrap = makeEl("span", "preview-sender-wrap");
       if (isUnread) {
-        row.appendChild(makeEl("span", "preview-dot"));
+        senderWrap.appendChild(makeEl("span", "preview-dot"));
       }
-      row.appendChild(makeEl("span", "preview-sender", senderText));
+      senderWrap.appendChild(makeEl("span", "preview-sender", senderText));
+      row.appendChild(senderWrap);
+
       const bodySpan = makeEl("span", "preview-body");
       bodySpan.appendChild(makeEl("span", "preview-subject", subjectText));
       bodySpan.appendChild(makeEl("span", "preview-snippet", ` - ${snippetText}`));
@@ -2265,23 +2368,26 @@
     boxStyle.setProperty("--gmc-u-canvas", tokens.vars["--gmc-bg-canvas"]);
     boxStyle.setProperty("--gmc-u-surface", tokens.vars["--gmc-bg-surface"]);
     boxStyle.setProperty("--gmc-u-unread", tokens.vars["--gmc-bg-unread"]);
+    boxStyle.setProperty("--gmc-u-hover", tokens.vars["--gmc-bg-hover"]);
     boxStyle.setProperty("--gmc-u-text", tokens.vars["--gmc-text-primary"]);
     boxStyle.setProperty("--gmc-u-muted", tokens.vars["--gmc-text-muted"]);
     boxStyle.setProperty("--gmc-u-accent", tokens.vars["--gmc-unread-accent"]);
     boxStyle.setProperty("--gmc-u-accent-text", tokens.vars["--gmc-unread-accent-text"]);
     boxStyle.setProperty("--gmc-u-line", tokens.vars["--gmc-line-color"]);
     boxStyle.setProperty("--gmc-u-border", tokens.vars["--gmc-unread-border"]);
-    boxStyle.setProperty(
-      "--gmc-u-border-effective",
-      s.unreadBorderBoost ? tokens.vars["--gmc-unread-border"] : tokens.vars["--gmc-line-color"]
-    );
     boxStyle.setProperty("--gmc-u-time-pill", tokens.vars["--gmc-unread-time-pill"]);
-    boxStyle.setProperty("--gmc-u-stripe", `${s.unreadStripeWidth}px`);
-    boxStyle.setProperty("--gmc-u-radius", `${Math.min(Math.round(s.cornerRadius * 0.65), 14)}px`);
-    boxStyle.setProperty("--gmc-u-gap", `${Math.max(Math.min(s.emailGap, 10), 4)}px`);
+    boxStyle.setProperty("--gmc-u-stripe", tokens.vars["--gmc-unread-stripe-width"]);
+    boxStyle.setProperty("--gmc-u-row-line-w", tokens.vars["--gmc-email-line-width"]);
+    boxStyle.setProperty("--gmc-u-radius", tokens.vars["--gmc-radius-sm"]);
+    boxStyle.setProperty("--gmc-u-gap", tokens.vars["--gmc-email-gap"]);
+    boxStyle.setProperty("--gmc-u-py", tokens.vars["--gmc-row-py"]);
+    boxStyle.setProperty("--gmc-u-font-scale", (s.fontScale / 100).toFixed(3));
 
+    refs.unreadPreviewBox.dataset.hasGap = tokens.hasEmailGap ? "true" : "false";
+    refs.unreadPreviewRow.dataset.stripe = tokens.hasUnreadStripe ? "true" : "false";
     refs.unreadPreviewRow.dataset.dot = s.unreadDot ? "true" : "false";
-    refs.unreadPreviewRow.dataset.timeMode = s.unreadTimeMode;
+    refs.unreadPreviewRow.dataset.borderBoost = tokens.hasUnreadBorder ? "true" : "false";
+    refs.unreadPreviewRow.dataset.timeMode = tokens.unreadTimeMode;
   }
 
   function syncRangeControl(ctrl, rawVal, badgeText) {

@@ -1537,7 +1537,53 @@
      5. Main Toolbar, Row Controls, Thread Actions, Search Chips & Footer
      ======================================================================== */
 
+  function isToolbarBoxCollapsed(bar) {
+    if (!bar || !isStyleVisible(globalScope.getComputedStyle(bar))) {
+      return true;
+    }
+    const rect = bar.getBoundingClientRect();
+    if (rect.width <= 0 || bar.clientHeight < 12) {
+      return true;
+    }
+    if (bar.matches(".b8.UC, .vh, .ya") && (bar.textContent || "").trim() === "") {
+      return true;
+    }
+    if (bar.classList.contains("aeH")) {
+      const innerBars = bar.querySelectorAll('.G-atb, [gh="tm"]');
+      if (innerBars.length > 0) {
+        let hasVisibleInner = false;
+        for (const inner of innerBars) {
+          if (isStyleVisible(globalScope.getComputedStyle(inner)) && inner.clientHeight >= 12 && inner.getBoundingClientRect().width > 0) {
+            hasVisibleInner = true;
+            break;
+          }
+        }
+        if (!hasVisibleInner) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  function syncToolbarDividers() {
+    for (const bar of document.querySelectorAll('.aeH, .G-atb, [gh="tm"], .b8.UC, .vh, .ya')) {
+      if (isToolbarBoxCollapsed(bar)) {
+        bar.setAttribute("data-gmc-tb-collapsed", "true");
+      } else {
+        bar.removeAttribute("data-gmc-tb-collapsed");
+      }
+    }
+  }
+
+  function resetToolbarDividers() {
+    for (const bar of document.querySelectorAll("[data-gmc-tb-collapsed]")) {
+      bar.removeAttribute("data-gmc-tb-collapsed");
+    }
+  }
+
   function syncToolbarIcons() {
+    syncToolbarDividers();
     const toolbars = document.querySelectorAll('.aeH, .G-atb, [gh="tm"], [gh="mtb"], .Wg, .v .J-Z, .r4 .J-Z, .v [role="toolbar"], .r4 [role="toolbar"]');
     const widgetSelector = '.T-I:not(.T-I-atl), [role="button"]:not(.T-I-atl), button:not(.T-I-atl), a[role="button"], .ita-kd-icon-button, .J-Z-I, .J-Z-M-I, .a8X';
     syncOutermostBarIcons(
@@ -2328,13 +2374,19 @@
   }
 
   function markPopoverElement(el) {
+    const elCs = el ? globalScope.getComputedStyle(el) : null;
+    const elRect = el ? el.getBoundingClientRect() : null;
     if (
       !el ||
       el.id === "gmc-settings-modal-host" ||
       el.classList.contains("aAU") ||
       el.classList.contains("Hd") ||
-      el.matches('header, nav, form[role="search"], [role="banner"], [role="main"], [role="navigation"]') ||
-      el.querySelector('[role="main"], [role="navigation"], [role="banner"], .aoP, .nH.Hd')
+      el.matches('header, nav, form[role="search"], [role="banner"], [role="main"], [role="navigation"], [role="alert"], [role="status"], .b8, .UC, .vh, .ya') ||
+      el.querySelector('[role="main"], [role="navigation"], [role="banner"], .aoP, .nH.Hd') ||
+      !isStyleVisible(elCs) ||
+      !elRect ||
+      elRect.width <= 0 ||
+      elRect.height < 12
     ) {
       if (el && el.removeAttribute) {
         el.removeAttribute("data-gmc-popover");
@@ -2463,6 +2515,13 @@
   function syncDynamicPopovers() {
     if (!document.body) {
       return;
+    }
+    for (const existing of document.querySelectorAll('[data-gmc-popover="true"]')) {
+      const ecs = globalScope.getComputedStyle(existing);
+      const erect = existing.getBoundingClientRect();
+      if (!isStyleVisible(ecs) || erect.width <= 0 || erect.height < 12) {
+        existing.removeAttribute("data-gmc-popover");
+      }
     }
     for (const expanded of document.querySelectorAll('[aria-expanded="true"][aria-controls], [aria-expanded="true"][aria-owns]')) {
       const targetIds = `${expanded.getAttribute("aria-controls") || ""} ${expanded.getAttribute("aria-owns") || ""}`.trim().split(/\s+/);
@@ -2709,9 +2768,13 @@
               if (target.matches('.qj, .qr') && target.closest('div[role="navigation"]')) {
                 hasRelevantMutation = true;
                 fastSyncFlags.nav = true;
-              } else if (target.matches('.G-atb, .G-atb *, .aeH, .aeH *, [gh="tm"], [gh="tm"] *, [gh="mtb"], [gh="mtb"] *, .Wg, .Wg *, .T-I, .T-Jo, .oZ-jc, .pG, .T-KT')) {
+              } else if (
+                target.matches('.G-atb, .G-atb *, .aeH, .aeH *, [gh="tm"], [gh="tm"] *, [gh="mtb"], [gh="mtb"] *, .b8, .b8 *, .vh, .vh *, .ya, .ya *, .Wg, .Wg *, .T-I, .T-Jo, .oZ-jc, .pG, .T-KT') ||
+                (target.matches('.bkK .nH, .aeF, .aeJ, div[role="main"], [role="main"]') && target.querySelector('.aeH, .G-atb, [gh="tm"], .b8.UC, .vh, .ya'))
+              ) {
                 hasRelevantMutation = true;
                 fastSyncFlags.rowToolbar = true;
+                fastSyncFlags.popover = true;
               } else if (target.matches(COMPANION_MUTATION_SEL)) {
                 hasRelevantMutation = true;
                 fastSyncFlags.companion = true;
@@ -2728,7 +2791,9 @@
             if (
               attr === "aria-checked" ||
               attr === "aria-expanded" ||
-              (attr === "class" && target.matches('.T-Jo, .oZ-jc, .T-Jo-auh, .pG, .T-KT, .T-I, .G-Ni, .G-atb, .Wg, .Wm, .Wl'))
+              (attr === "class" &&
+                (target.matches('.T-Jo, .oZ-jc, .T-Jo-auh, .pG, .T-KT, .T-I, .G-Ni, .G-atb, .aeH, [gh="tm"], [gh="mtb"], .b8, .vh, .ya, .Wg, .Wm, .Wl') ||
+                  (target.matches('.bkK .nH, .aeF, .aeJ, div[role="main"], [role="main"]') && Boolean(target.querySelector('.aeH, .G-atb, [gh="tm"], .b8.UC, .vh, .ya')))))
             ) {
               fastSyncFlags.rowToolbar = true;
             }
@@ -3003,6 +3068,7 @@
         syncCollapsedNavState();
         resetSettingsEditors();
         resetUserLabelIcons();
+        resetToolbarDividers();
       }
       return;
     }
