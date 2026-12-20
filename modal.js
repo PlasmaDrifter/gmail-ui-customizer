@@ -1176,6 +1176,8 @@
   let currentSettings = GMC.sanitizeSettings(GMC.DEFAULT_SETTINGS);
   let changeCallback = null;
   let dragOffset = { x: 0, y: 0 };
+  let lastFocusedEl = null;
+  let modalCleanupFns = [];
 
   /* ========================================================================
      2. DOM & Control Builders
@@ -1350,6 +1352,7 @@
     shadeSlider.min = "0";
     shadeSlider.max = "100";
     shadeSlider.value = "50";
+    shadeSlider.setAttribute("aria-label", "Color shade from darker to lighter");
     shadeSlider.title = "Drag left for darker shades, right for lighter shades";
     shadeTrack.appendChild(shadeSlider);
 
@@ -1358,9 +1361,10 @@
     const customHexInput = makeEl("input", "custom-hex-input");
     customHexInput.type = "text";
     customHexInput.id = "gmcCustomHexInput";
-    customHexInput.maxLength = 6;
+    customHexInput.maxLength = 7;
     customHexInput.placeholder = "8AADF4";
     customHexInput.spellcheck = false;
+    customHexInput.setAttribute("aria-label", "Hex color code");
     customHexInput.title = "Hex code";
     customHexBox.appendChild(customHexInput);
 
@@ -1393,7 +1397,29 @@
       }
     };
 
+    const parseHexField = (allowShortHex = false) => {
+      const cleanRaw = customHexInput.value.replace(/[^0-9a-fA-F]/g, "").slice(0, 6);
+      customHexInput.value = cleanRaw.toUpperCase();
+      if (cleanRaw.length === 6 || (allowShortHex && cleanRaw.length === 3)) {
+        return GMC.normalizeHex(`#${cleanRaw}`, "");
+      }
+      return "";
+    };
+
+    const commitHexField = (immediate) => {
+      if (!activePicker) {
+        return;
+      }
+      const fullHex = parseHexField(true);
+      if (fullHex) {
+        applySelection(fullHex, fullHex, 50, immediate);
+      }
+    };
+
     const close = () => {
+      if (activePicker && shadow.activeElement === customHexInput) {
+        commitHexField(true);
+      }
       const needsFlush = Boolean(activePicker && activePicker.pendingFlush);
       popover.classList.add("hidden");
       if (activePicker && activePicker.triggerEl) {
@@ -1480,12 +1506,6 @@
       activePicker.applyColor(cleanHex, immediate);
     };
 
-    const parseHexField = () => {
-      const cleanRaw = customHexInput.value.replace(/[^0-9a-fA-F]/g, "").slice(0, 6);
-      customHexInput.value = cleanRaw.toUpperCase();
-      return cleanRaw.length === 3 || cleanRaw.length === 6 ? GMC.normalizeHex(`#${cleanRaw}`, "") : "";
-    };
-
     for (const chipBtn of chipButtons) {
       chipBtn.addEventListener("click", (e) => {
         e.stopPropagation();
@@ -1508,28 +1528,30 @@
       if (!activePicker) {
         return;
       }
-      const fullHex = parseHexField();
+      // Only apply live preview once all 6 digits are entered so typing doesn't flash 3-digit shorthands.
+      const fullHex = parseHexField(false);
       if (fullHex) {
         applySelection(fullHex, fullHex, 50, false);
       }
     });
-    customHexInput.addEventListener("blur", () => {
+    customHexInput.addEventListener("blur", (e) => {
       if (activePicker) {
+        if (e.relatedTarget !== cancelBtn) {
+          const fullHex = parseHexField(true);
+          if (fullHex && fullHex !== activePicker.currentColor) {
+            applySelection(fullHex, fullHex, 50, false);
+          }
+        }
         customHexInput.value = activePicker.currentColor.slice(1).toUpperCase();
       }
     });
     isolateInputHotkeys(
       customHexInput,
       () => {
-        if (activePicker) {
-          const fullHex = parseHexField();
-          if (fullHex) {
-            applySelection(fullHex, fullHex, 50, true);
-          }
-        }
+        commitHexField(true);
         close();
       },
-      close
+      cancel
     );
 
     cancelBtn.addEventListener("click", (e) => {
@@ -1619,10 +1641,11 @@
     const resetBtn = makeEl("button", "btn btn-danger", "Reset");
     resetBtn.type = "button";
 
-    const enabledSwitch = makeSwitch("", "Enable or disable Gmail UI Customizer", (checked) => {
+    const enabledSwitch = makeSwitch("gmcEnabledSwitch", "Enable or disable Gmail UI Customizer", (checked) => {
       currentSettings.enabled = checked;
       emitChange(true);
     });
+    enabledSwitch.input.setAttribute("aria-label", "Enable or disable Gmail UI Customizer");
 
     const closeBtn = makeEl("button", "btn close-btn", "X");
     closeBtn.type = "button";
@@ -1657,7 +1680,7 @@
       shadow.appendChild(anchor);
       anchor.click();
       anchor.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setTimeout(() => URL.revokeObjectURL(url), 15000);
       refsOut.statusNote.textContent = "Theme exported.";
     });
 
@@ -1667,17 +1690,46 @@
       if (!file) {
         return;
       }
+      if (file.size > 2 * 1024 * 1024) {
+        refsOut.statusNote.textContent = "Theme file is too large (max 2 MB).";
+        importFile.value = "";
+        return;
+      }
       try {
         const parsed = JSON.parse(await file.text());
         if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
           throw new Error("Invalid theme JSON");
         }
-        const merged = Object.prototype.hasOwnProperty.call(parsed, "customThemes")
-          ? parsed
-          : { ...parsed, customThemes: currentSettings.customThemes };
+        const existingThemes = Array.isArray(currentSettings.customThemes) ? currentSettings.customThemes.slice() : [];
+        let mergedThemes = existingThemes;
+        let nextPreset = parsed.preset;
+        if (Object.prototype.hasOwnProperty.call(parsed, "customThemes") && Array.isArray(parsed.customThemes)) {
+          const sanitizedIncoming = GMC.sanitizeSettings({ customThemes: parsed.customThemes }).customThemes;
+          const byLabel = new Map(existingThemes.map((item, idx) => [item.label.toLowerCase(), idx]));
+          const byId = new Map(existingThemes.map((item, idx) => [item.id, idx]));
+          mergedThemes = existingThemes.slice();
+          const maxThemes = GMC.MAX_CUSTOM_THEMES || 24;
+          for (const incoming of sanitizedIncoming) {
+            const matchIdx = byId.has(incoming.id)
+              ? byId.get(incoming.id)
+              : (byLabel.has(incoming.label.toLowerCase()) ? byLabel.get(incoming.label.toLowerCase()) : -1);
+            if (matchIdx >= 0) {
+              if (nextPreset === incoming.id) {
+                nextPreset = mergedThemes[matchIdx].id;
+              }
+              mergedThemes[matchIdx] = { ...incoming, id: mergedThemes[matchIdx].id };
+            } else if (mergedThemes.length < maxThemes) {
+              const nextIdx = mergedThemes.length;
+              mergedThemes.push(incoming);
+              byId.set(incoming.id, nextIdx);
+              byLabel.set(incoming.label.toLowerCase(), nextIdx);
+            }
+          }
+        }
+        const merged = { ...parsed, preset: nextPreset, customThemes: mergedThemes };
         picker.close();
         currentSettings = GMC.sanitizeSettings(merged);
-        refsOut.statusNote.textContent = "Theme imported.";
+        refsOut.statusNote.textContent = "Theme imported (existing saved themes kept).";
         emitChange(true);
       } catch (_err) {
         refsOut.statusNote.textContent = "Invalid theme JSON file.";
@@ -2424,7 +2476,7 @@
       btn.classList.toggle("active", btn.dataset.emailMode === s.emailBodyMode);
     }
 
-    const tokens = GMC.computeThemeTokens(s);
+    const tokens = GMC.computeThemeTokens(s, true);
     if (refs.dialog) {
       refs.dialog.style.setProperty("--gmc-preview-accent", tokens.vars["--gmc-accent"]);
       refs.dialog.style.setProperty("--gmc-preview-header-text", tokens.vars["--gmc-header-text"]);
@@ -2545,6 +2597,27 @@
     };
     headerEl.addEventListener("pointerup", endDrag);
     headerEl.addEventListener("pointercancel", endDrag);
+
+    const handleResize = () => {
+      const rect = dialogEl.getBoundingClientRect();
+      const baseLeft = rect.left - dragOffset.x;
+      const baseTop = rect.top - dragOffset.y;
+      const vw = globalScope.innerWidth || document.documentElement.clientWidth || 1024;
+      const vh = globalScope.innerHeight || document.documentElement.clientHeight || 768;
+      const minX = 8 - baseLeft - rect.width * 0.75;
+      const maxX = vw - 8 - rect.width * 0.25 - baseLeft;
+      const minY = 8 - baseTop;
+      const maxY = Math.max(8 - baseTop, vh - 48 - baseTop);
+      const nextX = Math.min(maxX, Math.max(minX, dragOffset.x));
+      const nextY = Math.min(maxY, Math.max(minY, dragOffset.y));
+      if (nextX !== dragOffset.x || nextY !== dragOffset.y) {
+        dragOffset.x = nextX;
+        dragOffset.y = nextY;
+        dialogEl.style.transform = `translate(${dragOffset.x}px, ${dragOffset.y}px)`;
+      }
+    };
+    globalScope.addEventListener("resize", handleResize);
+    modalCleanupFns.push(() => globalScope.removeEventListener("resize", handleResize));
   }
 
   function buildModalDom() {
@@ -2579,10 +2652,16 @@
       { id: "layout", label: "Layout", panel: layoutPanel },
       { id: "unread", label: "Unread Emails", panel: unreadPanel }
     ].map((entry) => {
+      const tabId = `gmc-tab-${entry.id}`;
+      const panelId = `gmc-panel-${entry.id}`;
       const btn = makeEl("button", "tab-btn", entry.label);
       btn.type = "button";
+      btn.id = tabId;
       btn.dataset.tab = entry.id;
       btn.setAttribute("role", "tab");
+      btn.setAttribute("aria-controls", panelId);
+      entry.panel.id = panelId;
+      entry.panel.setAttribute("aria-labelledby", tabId);
       tabsBar.appendChild(btn);
       return { ...entry, btn };
     });
@@ -2595,6 +2674,7 @@
         const isActive = entry.id === activeTab;
         entry.btn.classList.toggle("active", isActive);
         entry.btn.setAttribute("aria-selected", isActive ? "true" : "false");
+        entry.btn.tabIndex = isActive ? 0 : -1;
         entry.panel.classList.toggle("active", isActive);
         entry.panel.inert = !isActive;
       }
@@ -2605,6 +2685,22 @@
       entry.btn.addEventListener("click", () => setActiveTab(entry.id));
       body.appendChild(entry.panel);
     }
+    tabsBar.addEventListener("keydown", (e) => {
+      const idx = tabEntries.findIndex((entry) => entry.id === activeTab);
+      if (idx < 0) {
+        return;
+      }
+      let nextIdx = -1;
+      if (e.key === "ArrowRight") nextIdx = (idx + 1) % tabEntries.length;
+      else if (e.key === "ArrowLeft") nextIdx = (idx - 1 + tabEntries.length) % tabEntries.length;
+      else if (e.key === "Home") nextIdx = 0;
+      else if (e.key === "End") nextIdx = tabEntries.length - 1;
+      if (nextIdx >= 0) {
+        e.preventDefault();
+        setActiveTab(tabEntries[nextIdx].id);
+        tabEntries[nextIdx].btn.focus();
+      }
+    });
     setActiveTab(activeTab);
 
     let backdropPressStarted = false;
@@ -2613,7 +2709,7 @@
       if (e.key === "Escape") {
         e.preventDefault();
         if (picker.isOpen()) {
-          picker.close();
+          picker.cancel();
         } else {
           closeModal();
         }
@@ -2663,6 +2759,8 @@
 
     const wasClosed = !hostEl || !hostEl.isConnected;
     if (wasClosed) {
+      const prevFocused = document.activeElement;
+      lastFocusedEl = prevFocused && prevFocused.id !== HOST_ID && prevFocused !== document.body ? prevFocused : null;
       dragOffset = { x: 0, y: 0 };
       const parent = document.body || document.documentElement;
       if (!parent) {
@@ -2681,11 +2779,24 @@
     if (refs && typeof refs.closeColorPicker === "function") {
       refs.closeColorPicker();
     }
+    while (modalCleanupFns.length > 0) {
+      const fn = modalCleanupFns.pop();
+      try {
+        fn();
+      } catch (_err) {
+        // Ignore cleanup errors.
+      }
+    }
     if (hostEl && hostEl.isConnected) {
       hostEl.remove();
     }
     hostEl = null;
     refs = null;
+    const restoreTarget = lastFocusedEl;
+    lastFocusedEl = null;
+    if (restoreTarget && restoreTarget.isConnected && typeof restoreTarget.focus === "function") {
+      restoreTarget.focus({ preventScroll: true });
+    }
   }
 
   function toggleModal(settings, onChange) {

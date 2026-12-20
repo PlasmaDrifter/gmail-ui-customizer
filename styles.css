@@ -1825,7 +1825,7 @@ html[data-gmc-enabled="true"][data-gmc-email-mode="theme"] .a3s tfoot,
 html[data-gmc-enabled="true"][data-gmc-email-mode="theme"] .a3s tr,
 html[data-gmc-enabled="true"][data-gmc-email-mode="theme"] .a3s td,
 html[data-gmc-enabled="true"][data-gmc-email-mode="theme"] .a3s th,
-html[data-gmc-enabled="true"][data-gmc-email-mode="theme"] .a3s div:not([role="button"]),
+html[data-gmc-enabled="true"][data-gmc-email-mode="theme"] .a3s div:not([role="button"]):not(.gmail_quote):not(blockquote *):not(.gmail_quote *),
 html[data-gmc-enabled="true"][data-gmc-email-mode="theme"] .a3s section,
 html[data-gmc-enabled="true"][data-gmc-email-mode="theme"] .a3s article,
 html[data-gmc-enabled="true"][data-gmc-email-mode="theme"] .a3s header,
@@ -1836,26 +1836,12 @@ html[data-gmc-enabled="true"][data-gmc-email-mode="theme"] .a3s main {
   border-color: var(--gmc-line-color) !important;
 }
 
-html[data-gmc-enabled="true"][data-gmc-email-mode="theme"] .a3s p,
-html[data-gmc-enabled="true"][data-gmc-email-mode="theme"] .a3s span,
-html[data-gmc-enabled="true"][data-gmc-email-mode="theme"] .a3s font,
-html[data-gmc-enabled="true"][data-gmc-email-mode="theme"] .a3s li,
-html[data-gmc-enabled="true"][data-gmc-email-mode="theme"] .a3s ul,
-html[data-gmc-enabled="true"][data-gmc-email-mode="theme"] .a3s ol,
-html[data-gmc-enabled="true"][data-gmc-email-mode="theme"] .a3s dt,
-html[data-gmc-enabled="true"][data-gmc-email-mode="theme"] .a3s dd,
-html[data-gmc-enabled="true"][data-gmc-email-mode="theme"] .a3s h1,
-html[data-gmc-enabled="true"][data-gmc-email-mode="theme"] .a3s h2,
-html[data-gmc-enabled="true"][data-gmc-email-mode="theme"] .a3s h3,
-html[data-gmc-enabled="true"][data-gmc-email-mode="theme"] .a3s h4,
-html[data-gmc-enabled="true"][data-gmc-email-mode="theme"] .a3s h5,
-html[data-gmc-enabled="true"][data-gmc-email-mode="theme"] .a3s h6,
-html[data-gmc-enabled="true"][data-gmc-email-mode="theme"] .a3s b,
-html[data-gmc-enabled="true"][data-gmc-email-mode="theme"] .a3s strong,
-html[data-gmc-enabled="true"][data-gmc-email-mode="theme"] .a3s em,
-html[data-gmc-enabled="true"][data-gmc-email-mode="theme"] .a3s i,
-html[data-gmc-enabled="true"][data-gmc-email-mode="theme"] .a3s small,
-html[data-gmc-enabled="true"][data-gmc-email-mode="theme"] .a3s label {
+html[data-gmc-enabled="true"][data-gmc-email-mode="theme"] .a3s :is(blockquote, .gmail_quote) :is(div:not([role="button"]), p, span, font, li, ul, ol, dt, dd, h1, h2, h3, h4, h5, h6, b, strong, em, i, small, label) {
+  background-color: transparent !important;
+  color: inherit !important;
+}
+
+html[data-gmc-enabled="true"][data-gmc-email-mode="theme"] .a3s :is(p, span, font, li, ul, ol, dt, dd, h1, h2, h3, h4, h5, h6, b, strong, em, i, small, label):not(blockquote *):not(.gmail_quote *) {
   background-color: transparent !important;
   color: var(--gmc-text-primary) !important;
 }
@@ -2353,9 +2339,6 @@ html[data-gmc-enabled="true"] :is(.M9, .aoP, .ZF-zT, .b2P, .Kj-JD, [role="dialog
 html[data-gmc-enabled="true"] [data-gmc-popover-host="true"],
 html[data-gmc-enabled="true"] [data-gmc-popover-host="true"]::before,
 html[data-gmc-enabled="true"] [data-gmc-popover-host="true"]::after,
-html[data-gmc-enabled="true"] div:not(.nH):not(.aAU):not([role="main"]):not([role="listitem"]):not(.T-I):not([role="button"]):not(.M9):not(.aoP):not(.ZF-zT):not(.b2P):not(.Kj-JD):not(.J-M):not([role="menu"]):not([role="dialog"]):has(> :is(.J-M, [role="menu"], .ZF-zT, .b2P, .Kj-JD, .a5q, .ita-kd-dropdown-menu, [data-gmc-popover="true"]:not(.M9):not(.aoP))),
-html[data-gmc-enabled="true"] div:not(.nH):not(.aAU):not([role="main"]):not([role="listitem"]):not(.T-I):not([role="button"]):not(.M9):not(.aoP):not(.ZF-zT):not(.b2P):not(.Kj-JD):not(.J-M):not([role="menu"]):not([role="dialog"]):has(> :is(.J-M, [role="menu"], .ZF-zT, .b2P, .Kj-JD, .a5q, .ita-kd-dropdown-menu, [data-gmc-popover="true"]:not(.M9):not(.aoP)))::before,
-html[data-gmc-enabled="true"] div:not(.nH):not(.aAU):not([role="main"]):not([role="listitem"]):not(.T-I):not([role="button"]):not(.M9):not(.aoP):not(.ZF-zT):not(.b2P):not(.Kj-JD):not(.J-M):not([role="menu"]):not([role="dialog"]):has(> :is(.J-M, [role="menu"], .ZF-zT, .b2P, .Kj-JD, .a5q, .ita-kd-dropdown-menu, [data-gmc-popover="true"]:not(.M9):not(.aoP)))::after,
 html[data-gmc-enabled="true"] :is([data-gmc-popover="true"], [role="menu"], .J-M, .ZF-zT, .b2P, .Kj-JD, .a5q, .ita-kd-dropdown-menu, .VfPpkd-xl07Ob-XxIAqe, .VfPpkd-P5QLlc, [role="dialog"]:not(.nH.Hd):not(:has(.aoP))):not(.M9):not(.aoP)::before,
 html[data-gmc-enabled="true"] :is([data-gmc-popover="true"], [role="menu"], .J-M, .ZF-zT, .b2P, .Kj-JD, .a5q, .ita-kd-dropdown-menu, .VfPpkd-xl07Ob-XxIAqe, .VfPpkd-P5QLlc, [role="dialog"]:not(.nH.Hd):not(:has(.aoP))):not(.M9):not(.aoP)::after,
 html[data-gmc-enabled="true"] [role="dialog"]:not(.nH.Hd):not(:has(.aoP)):has(.ZF-zT, .b2P, .Kj-JD),
@@ -2595,12 +2578,12 @@ html[data-gmc-enabled="true"] :is([data-gmc-popover="true"], .ZF-zT, .b2P, .Kj-J
   border-radius: var(--gmc-radius-sm) !important;
 }
 
-html[data-gmc-enabled="true"] :is([data-gmc-popover="true"], .ZF-zT, .b2P, .Kj-JD, [role="dialog"]:not(.nH.Hd):not(:has(.aoP))) :is(button, [role="button"], .T-I):hover {
+html[data-gmc-enabled="true"] :is([data-gmc-popover="true"], .ZF-zT, .b2P, .Kj-JD, [role="dialog"]:not(.nH.Hd):not(:has(.aoP))) :is(button, [role="button"], .T-I):not(button[type="submit"]):not(button[name="ok"]):not(.J-at1-auR):not(.T-I-atl):hover {
   background-color: var(--gmc-bg-hover) !important;
 }
 
 /* Closure DatePicker (.J-JB-KA) header row, weekday row, and nav buttons */
-html[data-gmc-enabled="true"][data-gmc-scheme] .J-JB-KA :is(thead, thead *, th, tr:first-child, tr:first-child *):not([aria-selected="true"]) {
+html[data-gmc-enabled="true"][data-gmc-scheme] .J-JB-KA :is(thead, thead *, th, tr:first-child, tr:first-child *):not([aria-selected="true"]):not(button:hover):not(td[role="gridcell"]:hover) {
   background-color: transparent !important;
   color: var(--gmc-text-primary) !important;
   border-color: var(--gmc-line-color) !important;
@@ -2610,7 +2593,7 @@ html[data-gmc-enabled="true"][data-gmc-scheme] .J-JB-KA :is(thead, tr:first-chil
   border: none !important;
 }
 
-html[data-gmc-enabled="true"] .J-JB-KA :is(button, td[role="gridcell"]):hover {
+html[data-gmc-enabled="true"][data-gmc-scheme] .J-JB-KA :is(button, td[role="gridcell"]):hover {
   background-color: var(--gmc-bg-hover) !important;
 }
 
@@ -2618,6 +2601,10 @@ html[data-gmc-enabled="true"] :is([data-gmc-popover="true"], .ZF-zT, .b2P, .Kj-J
   background-color: var(--gmc-accent) !important;
   color: var(--gmc-accent-text) !important;
   border-color: var(--gmc-accent) !important;
+}
+
+html[data-gmc-enabled="true"] :is([data-gmc-popover="true"], .ZF-zT, .b2P, .Kj-JD, [role="dialog"]:not(.nH.Hd):not(:has(.aoP))) :is(button[type="submit"], button[name="ok"], .J-at1-auR, .T-I-atl):hover {
+  filter: brightness(1.08);
 }
 
 html[data-gmc-enabled="true"] :is([data-gmc-popover="true"], [role="menu"], [role="listbox"]:not(.M9 [role="listbox"]):not(.aoP [role="listbox"]), .Kj-JD, [role="dialog"]:not(.nH.Hd):not(:has(.aoP)), .ZF-zT, .b2P, .J-M) svg {

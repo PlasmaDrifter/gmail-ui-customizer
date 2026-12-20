@@ -13,9 +13,13 @@
   }
 
   async function focusTab(tab) {
-    await browser.tabs.update(tab.id, { active: true });
-    if (typeof tab.windowId === "number") {
-      await browser.windows.update(tab.windowId, { focused: true });
+    try {
+      await browser.tabs.update(tab.id, { active: true });
+      if (typeof tab.windowId === "number") {
+        await browser.windows.update(tab.windowId, { focused: true });
+      }
+    } catch (_err) {
+      // Tab or window closed concurrently.
     }
   }
 
@@ -42,6 +46,10 @@
       // Fallback below opens Gmail if tab querying is unavailable.
     }
 
-    await browser.tabs.create({ url: "https://mail.google.com/" });
+    try {
+      await browser.tabs.create({ url: "https://mail.google.com/" });
+    } catch (_err) {
+      // Window may be unavailable.
+    }
   });
 })();

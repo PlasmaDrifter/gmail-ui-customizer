@@ -80,6 +80,5 @@ npx web-ext lint --ignore-files build.sh README.md "icons/icon.svg" "screenshots
 ## Permissions & Privacy
 
 - `https://mail.google.com/*`: Styles Gmail and injects the in-page settings modal.
-- `storage`: Persists theme preferences locally via `browser.storage.local` (plus local page cache at `document_start` to prevent bright flashes on load).
-- `activeTab`: Allows the toolbar button to toggle the settings modal on the active Gmail tab.
+- `storage`: Persists theme preferences locally via `browser.storage.local` (plus a local page cache without saved theme names at `document_start` to prevent bright flashes on load).
 - **Data Collection**: None (`data_collection_permissions.required: ["none"]`). No external network requests, tracking, or telemetry.

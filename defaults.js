@@ -304,8 +304,19 @@
     return Math.min(max, Math.max(min, value));
   }
 
-  function clampNumber(rawValue, fallback, min, max) {
+  function parseFiniteNumber(rawValue) {
+    if (rawValue === null || rawValue === undefined || typeof rawValue === "boolean") {
+      return NaN;
+    }
+    if (typeof rawValue === "string" && rawValue.trim() === "") {
+      return NaN;
+    }
     const n = Number(rawValue);
+    return Number.isFinite(n) ? n : NaN;
+  }
+
+  function clampNumber(rawValue, fallback, min, max) {
+    const n = parseFiniteNumber(rawValue);
     return clamp(Number.isFinite(n) ? n : fallback, min, max);
   }
 
@@ -510,17 +521,25 @@
   function hexToCssFilter(hex) {
     const clean = normalizeHex(hex, "#e2e7f0");
     if (cssFilterCache.has(clean)) {
-      return cssFilterCache.get(clean);
+      const cached = cssFilterCache.get(clean);
+      cssFilterCache.delete(clean);
+      cssFilterCache.set(clean, cached);
+      return cached;
     }
-    if (cssFilterCache.size >= 64) {
-      cssFilterCache.clear();
-    }
+    const cacheAndReturn = (value) => {
+      if (cssFilterCache.size >= 64) {
+        const oldestKey = cssFilterCache.keys().next().value;
+        if (oldestKey !== undefined) {
+          cssFilterCache.delete(oldestKey);
+        }
+      }
+      cssFilterCache.set(clean, value);
+      return value;
+    };
     const { r: tr, g: tg, b: tb } = hexToRgb(clean);
     if (Math.max(tr, tg, tb) - Math.min(tr, tg, tb) <= 2) {
       const pct = Math.round(((tr + tg + tb) / 3 / 255) * 100);
-      const res = `brightness(0) invert(${pct}%)`;
-      cssFilterCache.set(clean, res);
-      return res;
+      return cacheAndReturn(`brightness(0) invert(${pct}%)`);
     }
 
     const loss = (f) => {
@@ -528,47 +547,109 @@
       return Math.abs(rgb[0] - tr) + Math.abs(rgb[1] - tg) + Math.abs(rgb[2] - tb);
     };
 
-    let best = [50, 100, 500, 0, 100, 100];
-    let bestLoss = Infinity;
-    for (let h = 0; h < 360; h += 30) {
-      for (const inv of [15, 50, 85]) {
-        for (const sat of [100, 800, 2500]) {
+    const clampVec = (v) => {
+      v[0] = clamp(v[0], 0, 100);
+      v[1] = clamp(v[1], 0, 100);
+      v[2] = clamp(v[2], 0, 4500);
+      v[3] = ((v[3] % 360) + 360) % 360;
+      v[4] = clamp(v[4], 0, 400);
+      v[5] = clamp(v[5], 0, 400);
+      return v;
+    };
+
+    const descend = (seed, initSteps, rounds) => {
+      let cur = seed.slice();
+      let curLoss = loss(cur);
+      const steps = initSteps.slice();
+      for (let round = 0; round < rounds && curLoss > 0.5; round += 1) {
+        let improved = false;
+        for (let i = 0; i < 6; i += 1) {
+          for (const dir of [-1, 1]) {
+            const next = cur.slice();
+            next[i] += dir * steps[i];
+            clampVec(next);
+            const nl = loss(next);
+            if (nl < curLoss) {
+              cur = next;
+              curLoss = nl;
+              improved = true;
+            }
+          }
+        }
+        // Pairwise refinement escapes channel-clamp ridges where single-axis moves stall.
+        if (!improved) {
+          for (const [a, b] of [[0, 4], [2, 3], [0, 5], [4, 5], [1, 2]]) {
+            for (const da of [-1, 1]) {
+              for (const db of [-1, 1]) {
+                const next = cur.slice();
+                next[a] += da * steps[a];
+                next[b] += db * steps[b];
+                clampVec(next);
+                const nl = loss(next);
+                if (nl < curLoss) {
+                  cur = next;
+                  curLoss = nl;
+                }
+              }
+            }
+          }
+        }
+        for (let i = 0; i < 6; i += 1) {
+          steps[i] *= 0.6;
+        }
+      }
+      return { cur, curLoss };
+    };
+
+    const top = [];
+    for (let h = 0; h < 360; h += 20) {
+      for (const inv of [15, 40, 70]) {
+        for (const sat of [100, 500, 1800]) {
           const cand = [inv, 100, sat, h, 100, 100];
           const l = loss(cand);
-          if (l < bestLoss) {
-            bestLoss = l;
-            best = cand;
+          if (top.length < 3 || l < top[top.length - 1].l) {
+            top.push({ cand, l });
+            top.sort((a, b) => a.l - b.l);
+            if (top.length > 3) {
+              top.pop();
+            }
           }
         }
       }
     }
 
-    let cur = best.slice();
-    let curLoss = bestLoss;
-    const steps = [25, 25, 450, 30, 35, 25];
-    for (let round = 0; round < 14; round += 1) {
-      for (let i = 0; i < 6; i += 1) {
-        for (const dir of [-1, 1]) {
-          const next = cur.slice();
-          next[i] += dir * steps[i];
-          if (i <= 1) next[i] = clamp(next[i], 0, 100);
-          else if (i === 3) next[i] = ((next[i] % 360) + 360) % 360;
-          else next[i] = clamp(next[i], 0, 4500);
-          const nl = loss(next);
-          if (nl < curLoss) {
-            cur = next;
-            curLoss = nl;
-          }
-        }
+    let best = { cur: top[0].cand, curLoss: top[0].l };
+    for (const entry of top) {
+      const res = descend(entry.cand, [20, 25, 400, 24, 30, 25], 18);
+      if (res.curLoss < best.curLoss) {
+        best = res;
       }
-      for (let i = 0; i < 6; i += 1) {
-        steps[i] *= 0.6;
+      if (best.curLoss <= 0.5) {
+        break;
       }
     }
 
+    if (best.curLoss > 4) {
+      const baseHue = (((rgbToHsl(tr, tg, tb).h * 360) - 38) % 360 + 360) % 360;
+      for (const seed of [
+        [50, 50, 350, baseHue, 100, 90],
+        [60, 80, 700, baseHue, 95, 85],
+        [75, 35, 300, baseHue, 100, 90],
+        [85, 100, 250, baseHue, 95, 95]
+      ]) {
+        const res = descend(seed, [20, 25, 350, 24, 30, 25], 20);
+        if (res.curLoss < best.curLoss) {
+          best = res;
+        }
+        if (best.curLoss <= 0.5) {
+          break;
+        }
+      }
+    }
+
+    const cur = best.cur;
     const res = `brightness(0) saturate(100%) invert(${cur[0].toFixed(1)}%) sepia(${cur[1].toFixed(1)}%) saturate(${cur[2].toFixed(1)}%) hue-rotate(${cur[3].toFixed(1)}deg) brightness(${cur[4].toFixed(1)}%) contrast(${cur[5].toFixed(1)}%)`;
-    cssFilterCache.set(clean, res);
-    return res;
+    return cacheAndReturn(res);
   }
 
   /* ========================================================================
@@ -655,7 +736,7 @@
           : "custom";
     }
 
-    const hasLineWidth = src.lineWidth !== undefined && Number.isFinite(Number(src.lineWidth));
+    const hasLineWidth = Number.isFinite(parseFiniteNumber(src.lineWidth));
     const lineWidth = clampNumber(src.lineWidth, DEFAULT_SETTINGS.lineWidth, 0, 4);
     const emailLineFallback = hasLineWidth ? lineWidth : DEFAULT_SETTINGS.emailLineWidth;
 
@@ -723,8 +804,8 @@
    * Computes final CSS variable tokens from sanitized user settings, resolving
    * surface lightness shifts, dark/light scheme polarity, and optional auto colors.
    */
-  function computeThemeTokens(settings) {
-    const s = sanitizeSettings(settings);
+  function computeThemeTokens(settings, skipSanitize = false) {
+    const s = skipSanitize ? settings : sanitizeSettings(settings);
     const canvas = shiftLightness(s.bgCanvas, s.shadeOffset);
     const sidebar = shiftLightness(s.bgSidebar, s.shadeOffset);
     const header = shiftLightness(s.bgHeader, s.shadeOffset);
