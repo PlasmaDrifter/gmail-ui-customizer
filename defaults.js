@@ -285,6 +285,7 @@
   const VALID_FAVICON_STYLES = new Set(FAVICON_STYLES.map((item) => item.id));
   const VALID_FAVICON_BADGE_MODES = new Set(FAVICON_BADGE_MODES.map((item) => item.id));
   const VALID_FAVICON_BADGE_COLOR_MODES = new Set(FAVICON_BADGE_COLOR_MODES.map((item) => item.id));
+  const VALID_FAVICON_BADGE_TEXT_MODES = new Set(["auto", "custom"]);
 
   const { label: _charcoalLabel, ...charcoalBase } = PRESETS.charcoal;
 
@@ -322,7 +323,9 @@
     faviconBadgeMode: "count",      // "count" | "dot" | "none"
     faviconBadgeColorMode: "accent", // "accent" | "red" | "custom"
     faviconBadgeColor: FAVICON_CLASSIC_RED,
-    faviconBadgeScale: 115,         // 75 to 150 %
+    faviconBadgeTextColorMode: "auto", // "auto" | "custom"
+    faviconBadgeTextColor: "#ffffff",
+    faviconBadgeScale: 125,         // 100 to 200 %
     customThemes: []
   };
 
@@ -818,7 +821,11 @@
         ? src.faviconBadgeColorMode
         : DEFAULT_SETTINGS.faviconBadgeColorMode,
       faviconBadgeColor: normalizeHex(src.faviconBadgeColor, DEFAULT_SETTINGS.faviconBadgeColor),
-      faviconBadgeScale: clampNumber(src.faviconBadgeScale, DEFAULT_SETTINGS.faviconBadgeScale, 75, 150),
+      faviconBadgeTextColorMode: VALID_FAVICON_BADGE_TEXT_MODES.has(src.faviconBadgeTextColorMode)
+        ? src.faviconBadgeTextColorMode
+        : DEFAULT_SETTINGS.faviconBadgeTextColorMode,
+      faviconBadgeTextColor: normalizeHex(src.faviconBadgeTextColor, DEFAULT_SETTINGS.faviconBadgeTextColor),
+      faviconBadgeScale: clampNumber(src.faviconBadgeScale, DEFAULT_SETTINGS.faviconBadgeScale, 100, 200),
       customThemes
     };
   }
@@ -1031,7 +1038,11 @@
     } else if (mode === "custom") {
       fill = normalizeHex(s.faviconBadgeColor, FAVICON_CLASSIC_RED);
     }
-    return { fill, ink: contrastInkFor(fill) };
+    const autoInk = contrastInkFor(fill);
+    const ink = s.faviconBadgeTextColorMode === "custom"
+      ? normalizeHex(s.faviconBadgeTextColor, autoInk)
+      : autoInk;
+    return { fill, ink };
   }
 
   function buildFaviconShapes(styleId, palette) {
@@ -1078,11 +1089,11 @@
     if (badgeMode === "none" || safeCount <= 0) {
       return [];
     }
-    const k = clampNumber(badgeScale, DEFAULT_SETTINGS.faviconBadgeScale, 75, 150) / 100;
+    const k = clampNumber(badgeScale, DEFAULT_SETTINGS.faviconBadgeScale, 100, 200) / 100;
     const ring = getLuminance(palette.bgSurface) < DARK_SURFACE_LUM_THRESHOLD ? "#101216" : "#ffffff";
     if (badgeMode === "dot") {
-      const strokeW = Number(Math.min(3.4, Math.max(2.0, 2.8 * (0.6 + 0.4 * k))).toFixed(2));
-      const r = Number(Math.min(18, Math.max(7, 10.5 * k)).toFixed(2));
+      const strokeW = Number(Math.min(3.4, Math.max(2.6, 2.6 + (k - 1) * 0.8)).toFixed(2));
+      const r = Number(Math.min(22.5, 10.5 + (k - 1) * 12).toFixed(2));
       const cx = Number((64 - r - strokeW / 2 - 0.5).toFixed(2));
       const cy = Number((r + strokeW / 2 + 0.5).toFixed(2));
       return [
@@ -1090,18 +1101,19 @@
       ];
     }
     const label = safeCount > 99 ? "99+" : String(safeCount);
-    const strokeW = Number(Math.min(3.2, Math.max(1.8, 2.6 * (0.6 + 0.4 * k))).toFixed(2));
+    const strokeW = Number(Math.min(3.2, Math.max(2.4, 2.4 + (k - 1) * 0.8)).toFixed(2));
     const maxW = 64 - strokeW - 0.8;
-    const h = Number(Math.min(38, Math.max(19, 25 * k)).toFixed(2));
-    const rawW = label.length >= 3 ? h * 1.62 : (label.length === 2 ? h * 1.32 : h);
+    const maxH = 52;
+    const h = Number(Math.min(maxH, 26 * k).toFixed(2));
+    const rawW = label.length >= 3 ? h * 1.56 : (label.length === 2 ? h * 1.24 : h);
     const w = Number(Math.min(maxW, rawW).toFixed(2));
     const x = Number(Math.max(strokeW / 2 + 0.4, 64 - w - strokeW / 2 - 0.4).toFixed(2));
     const y = Number((strokeW / 2 + 0.4).toFixed(2));
-    const rx = Number((h / 2).toFixed(2));
+    const rx = Number((Math.min(h, w) / 2).toFixed(2));
     const fs = Number((
       label.length >= 3
-        ? Math.min(h * 0.62, (w - 6) / 2.05)
-        : Math.min(h * 0.72, (w - 4) / (label.length === 1 ? 0.85 : 1.32))
+        ? Math.min(h * 0.62, (w - 6) / 1.95)
+        : Math.min(h * 0.72, (w - 4) / (label.length === 1 ? 0.8 : 1.28))
     ).toFixed(2));
     return [
       ["rect", { x: String(x), y: String(y), width: String(w), height: String(h), rx: String(rx), fill: badgeColors.fill, stroke: ring, "stroke-width": String(strokeW) }],

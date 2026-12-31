@@ -3301,6 +3301,7 @@
       s.faviconBadgeMode,
       s.faviconBadgeScale,
       badgeColors.fill,
+      badgeColors.ink,
       unreadCount > 99 ? "99+" : unreadCount
     ].join("|");
 

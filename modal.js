@@ -2534,6 +2534,8 @@
       currentSettings.faviconBadgeMode = GMC.DEFAULT_SETTINGS.faviconBadgeMode;
       currentSettings.faviconBadgeColorMode = GMC.DEFAULT_SETTINGS.faviconBadgeColorMode;
       currentSettings.faviconBadgeColor = GMC.DEFAULT_SETTINGS.faviconBadgeColor;
+      currentSettings.faviconBadgeTextColorMode = GMC.DEFAULT_SETTINGS.faviconBadgeTextColorMode;
+      currentSettings.faviconBadgeTextColor = GMC.DEFAULT_SETTINGS.faviconBadgeTextColor;
       currentSettings.faviconBadgeScale = GMC.DEFAULT_SETTINGS.faviconBadgeScale;
       emitChange(true);
     });
@@ -2604,14 +2606,60 @@
     customBadgeRow.appendChild(customBadgeLabel);
     customBadgeRow.appendChild(badgeColorBtn);
 
+    const badgeTextRow = makeEl("div", "inline-color-row");
+    badgeTextRow.title = "Pick badge number color or click Auto for contrast-matched text";
+    const badgeTextLabel = makeEl("label", "toggle-label", "Badge Number Color");
+    badgeTextLabel.htmlFor = "gmcFaviconBadgeTextColor";
+    const badgeTextControls = makeEl("div", "card-actions");
+    const badgeTextAutoBtn = makeEl("button", "btn", "Auto");
+    badgeTextAutoBtn.type = "button";
+    badgeTextAutoBtn.title = "Use automatic contrast text color";
+    badgeTextAutoBtn.addEventListener("click", () => {
+      picker.close();
+      currentSettings.faviconBadgeTextColorMode = "auto";
+      emitChange(true);
+    });
+    const badgeTextColorBtn = makeEl("button", "swatch-btn");
+    badgeTextColorBtn.type = "button";
+    badgeTextColorBtn.id = "gmcFaviconBadgeTextColor";
+    const badgeTextColorSwatch = makeEl("span", "swatch-preview");
+    const badgeTextColorHex = makeEl("span", "hex-code");
+    badgeTextColorBtn.appendChild(badgeTextColorSwatch);
+    badgeTextColorBtn.appendChild(badgeTextColorHex);
+    picker.bindTrigger(badgeTextColorBtn, {
+      label: "Badge Number Color",
+      getCurrentColor: () => {
+        const pal = GMC.resolveFaviconPalette(currentSettings);
+        return GMC.resolveFaviconBadgeColors(currentSettings, pal).ink;
+      },
+      getSnapshot: () => ({
+        color: currentSettings.faviconBadgeTextColor,
+        mode: currentSettings.faviconBadgeTextColorMode
+      }),
+      applyColor: (hex, immediate) => {
+        currentSettings.faviconBadgeTextColorMode = "custom";
+        currentSettings.faviconBadgeTextColor = hex;
+        emitChange(immediate);
+      },
+      restoreSnapshot: (snap) => {
+        currentSettings.faviconBadgeTextColor = snap.color;
+        currentSettings.faviconBadgeTextColorMode = snap.mode;
+        emitChange(true);
+      }
+    });
+    badgeTextControls.appendChild(badgeTextAutoBtn);
+    badgeTextControls.appendChild(badgeTextColorBtn);
+    badgeTextRow.appendChild(badgeTextLabel);
+    badgeTextRow.appendChild(badgeTextControls);
+
     const badgeScale = makeRangeRow(
       "Badge Size",
       "gmcFaviconBadgeScale",
-      75,
-      150,
+      100,
+      200,
       5,
       "faviconBadgeScale",
-      "Adjust unread badge size on the favicon"
+      "Adjust unread badge size on the favicon (100% standard up to 200% extra large)"
     );
 
     badgeCard.appendChild(badgeHeader);
@@ -2620,6 +2668,7 @@
     badgeCard.appendChild(badgeColorModeLabel);
     badgeCard.appendChild(badgeColorModeGrid);
     badgeCard.appendChild(customBadgeRow);
+    badgeCard.appendChild(badgeTextRow);
     badgeCard.appendChild(badgeScale.row);
     leftCol.appendChild(badgeCard);
 
@@ -2702,6 +2751,9 @@
       faviconBadgeColorModeButtons: badgeColorModeButtons,
       faviconBadgeColorSwatch: badgeColorSwatch,
       faviconBadgeColorHex: badgeColorHex,
+      faviconBadgeTextAutoBtn: badgeTextAutoBtn,
+      faviconBadgeTextColorSwatch: badgeTextColorSwatch,
+      faviconBadgeTextColorHex: badgeTextColorHex,
       faviconBadgeScale: badgeScale,
       faviconPresetBadge: presetBadge,
       faviconPresetButtons: presetButtons,
@@ -2832,8 +2884,10 @@
       s.faviconPreset,
       s.faviconBadgeMode,
       s.faviconBadgeColorMode,
+      s.faviconBadgeTextColorMode,
       s.faviconBadgeScale,
       badgeColors.fill,
+      badgeColors.ink,
       palette.bgSurface,
       palette.accentColor,
       palette.textPrimary,
@@ -2894,6 +2948,11 @@
 
     refs.faviconBadgeColorSwatch.style.backgroundColor = badgeColors.fill;
     refs.faviconBadgeColorHex.textContent = badgeColors.fill.toUpperCase();
+    const isTextAuto = s.faviconBadgeTextColorMode !== "custom";
+    refs.faviconBadgeTextAutoBtn.classList.toggle("btn-primary", isTextAuto);
+    refs.faviconBadgeTextAutoBtn.setAttribute("aria-pressed", isTextAuto ? "true" : "false");
+    refs.faviconBadgeTextColorSwatch.style.backgroundColor = badgeColors.ink;
+    refs.faviconBadgeTextColorHex.textContent = badgeColors.ink.toUpperCase();
     syncRangeControl(refs.faviconBadgeScale, s.faviconBadgeScale, `${s.faviconBadgeScale}%`);
 
     for (const cell of refs.faviconPreviewCells) {
