@@ -214,6 +214,26 @@
     { id: "new_badge", label: "NEW Tag" }
   ];
 
+  const FAVICON_STYLES = [
+    { id: "default", label: "Default" },
+    { id: "tile", label: "Rounded Tile" },
+    { id: "folded", label: "Folded M" },
+    { id: "outline", label: "Outline" },
+    { id: "solid", label: "Solid Fill" }
+  ];
+
+  const FAVICON_BADGE_MODES = [
+    { id: "count", label: "Count" },
+    { id: "dot", label: "Dot" },
+    { id: "none", label: "Hidden" }
+  ];
+
+  const FAVICON_BADGE_COLOR_MODES = [
+    { id: "accent", label: "Accent" },
+    { id: "red", label: "Classic Red" },
+    { id: "custom", label: "Custom" }
+  ];
+
   const REQUIRED_BASE_COLOR_KEYS = [
     "bgCanvas",
     "bgSidebar",
@@ -257,10 +277,14 @@
   const MAX_CUSTOM_THEMES = 24;
   const DARK_SURFACE_LUM_THRESHOLD = 0.42;
   const ACCENT_DARK_LUM_THRESHOLD = 0.19;
+  const FAVICON_CLASSIC_RED = "#d93025";
 
   const VALID_EMAIL_MODES = new Set(["theme", "invert", "native"]);
   const VALID_HEADER_LOGOS = new Set(HEADER_LOGOS.map((item) => item.id));
   const VALID_UNREAD_TIME_MODES = new Set(UNREAD_TIME_MODES.map((item) => item.id));
+  const VALID_FAVICON_STYLES = new Set(FAVICON_STYLES.map((item) => item.id));
+  const VALID_FAVICON_BADGE_MODES = new Set(FAVICON_BADGE_MODES.map((item) => item.id));
+  const VALID_FAVICON_BADGE_COLOR_MODES = new Set(FAVICON_BADGE_COLOR_MODES.map((item) => item.id));
 
   const { label: _charcoalLabel, ...charcoalBase } = PRESETS.charcoal;
 
@@ -293,6 +317,11 @@
     unreadTimeMode: "none", // "none" | "accent" | "pill" | "new_badge"
     unreadBorderBoost: false,
     unreadBgBoost: 0,       // 0 to 40 %
+    faviconStyle: "default",        // "default" | "tile" | "folded" | "outline" | "solid"
+    faviconPreset: "auto",          // "auto" | key in PRESETS
+    faviconBadgeMode: "count",      // "count" | "dot" | "none"
+    faviconBadgeColorMode: "accent", // "accent" | "red" | "custom"
+    faviconBadgeColor: FAVICON_CLASSIC_RED,
     customThemes: []
   };
 
@@ -774,6 +803,20 @@
         ? src.unreadBorderBoost
         : DEFAULT_SETTINGS.unreadBorderBoost,
       unreadBgBoost: clampNumber(src.unreadBgBoost, DEFAULT_SETTINGS.unreadBgBoost, 0, 40),
+      faviconStyle: VALID_FAVICON_STYLES.has(src.faviconStyle)
+        ? src.faviconStyle
+        : DEFAULT_SETTINGS.faviconStyle,
+      faviconPreset: typeof src.faviconPreset === "string" &&
+        (src.faviconPreset === "auto" || Object.prototype.hasOwnProperty.call(PRESETS, src.faviconPreset))
+        ? src.faviconPreset
+        : DEFAULT_SETTINGS.faviconPreset,
+      faviconBadgeMode: VALID_FAVICON_BADGE_MODES.has(src.faviconBadgeMode)
+        ? src.faviconBadgeMode
+        : DEFAULT_SETTINGS.faviconBadgeMode,
+      faviconBadgeColorMode: VALID_FAVICON_BADGE_COLOR_MODES.has(src.faviconBadgeColorMode)
+        ? src.faviconBadgeColorMode
+        : DEFAULT_SETTINGS.faviconBadgeColorMode,
+      faviconBadgeColor: normalizeHex(src.faviconBadgeColor, DEFAULT_SETTINGS.faviconBadgeColor),
       customThemes
     };
   }
@@ -945,10 +988,193 @@
     return svg;
   }
 
+  function resolveFaviconPalette(settings) {
+    const s = settings || DEFAULT_SETTINGS;
+    const presetId = s.faviconPreset && s.faviconPreset !== "auto" && PRESETS[s.faviconPreset]
+      ? s.faviconPreset
+      : "auto";
+    if (presetId !== "auto") {
+      const p = PRESETS[presetId];
+      return {
+        bgSurface: p.bgSurface,
+        bgHeader: p.bgHeader,
+        accentColor: p.accentColor,
+        textPrimary: p.textPrimary,
+        textMuted: p.textMuted,
+        sidebarIconColor: p.sidebarIconColor || p.accentColor,
+        lineColor: p.lineColor
+      };
+    }
+    const shadeOffset = clampNumber(s.shadeOffset, 0, -25, 25);
+    const accent = normalizeHex(s.accentColor, DEFAULT_SETTINGS.accentColor);
+    return {
+      bgSurface: shiftLightness(normalizeHex(s.bgSurface, DEFAULT_SETTINGS.bgSurface), shadeOffset),
+      bgHeader: shiftLightness(normalizeHex(s.bgHeader, DEFAULT_SETTINGS.bgHeader), shadeOffset),
+      accentColor: accent,
+      textPrimary: normalizeHex(s.textPrimary, DEFAULT_SETTINGS.textPrimary),
+      textMuted: normalizeHex(s.textMuted, DEFAULT_SETTINGS.textMuted),
+      sidebarIconColor: normalizeHex(s.sidebarIconColor || accent, accent),
+      lineColor: normalizeHex(s.lineColor, DEFAULT_SETTINGS.lineColor)
+    };
+  }
+
+  function resolveFaviconBadgeColors(settings, palette) {
+    const s = settings || DEFAULT_SETTINGS;
+    const mode = VALID_FAVICON_BADGE_COLOR_MODES.has(s.faviconBadgeColorMode)
+      ? s.faviconBadgeColorMode
+      : "accent";
+    let fill = palette.accentColor;
+    if (mode === "red") {
+      fill = FAVICON_CLASSIC_RED;
+    } else if (mode === "custom") {
+      fill = normalizeHex(s.faviconBadgeColor, FAVICON_CLASSIC_RED);
+    }
+    return { fill, ink: contrastInkFor(fill) };
+  }
+
+  function buildFaviconShapes(styleId, palette) {
+    const darkSurface = getLuminance(palette.bgSurface) < DARK_SURFACE_LUM_THRESHOLD;
+    const leftFold = mixHex(palette.accentColor, palette.textPrimary, 0.25);
+    const rightFold = mixHex(palette.accentColor, palette.sidebarIconColor || palette.accentColor, 0.55);
+    const centerV = palette.accentColor;
+    const shoulder = mixHex(palette.accentColor, palette.lineColor, 0.35);
+    const wing = darkSurface ? palette.textPrimary : palette.textMuted;
+
+    if (styleId === "folded") {
+      return [
+        ["path", { d: "M1 16v35a6 6 0 0 0 6 6h10V30L1 16z", fill: leftFold }],
+        ["path", { d: "M63 16v35a6 6 0 0 1-6 6H47V30l16-14z", fill: rightFold }],
+        ["path", { d: "M17 30l15 13.5L47 30V13L32 26.5 17 13v17z", fill: centerV }],
+        ["path", { d: "M1 16c0-5.5 4.5-9.5 10-9.5h3.5l2.5 6.5v17L1 16z", fill: shoulder }],
+        ["path", { d: "M63 16c0-5.5-4.5-9.5-10-9.5h-3.5L47 13v17l16-14z", fill: wing, opacity: "0.9" }]
+      ];
+    }
+    if (styleId === "tile") {
+      return [
+        ["rect", { x: "1.5", y: "1.5", width: "61", height: "61", rx: "14", fill: palette.bgSurface, stroke: palette.lineColor, "stroke-width": "3" }],
+        ["path", { d: "M13 47V20l19 15 19-15v27", fill: "none", stroke: palette.accentColor, "stroke-width": "6.6", "stroke-linecap": "round", "stroke-linejoin": "round" }]
+      ];
+    }
+    if (styleId === "outline") {
+      return [
+        ["rect", { x: "2.6", y: "7", width: "58.8", height: "50", rx: "10", fill: "none", stroke: palette.accentColor, "stroke-width": "5.2" }],
+        ["path", { d: "M5 13l27 21 27-21", fill: "none", stroke: palette.textPrimary, "stroke-width": "5", "stroke-linecap": "round", "stroke-linejoin": "round" }]
+      ];
+    }
+    if (styleId === "solid") {
+      const ink = contrastInkFor(palette.accentColor);
+      return [
+        ["rect", { x: "1", y: "4", width: "62", height: "56", rx: "12", fill: palette.accentColor }],
+        ["path", { d: "M9 17l23 18 23-18", fill: "none", stroke: ink, "stroke-width": "6.4", "stroke-linecap": "round", "stroke-linejoin": "round" }]
+      ];
+    }
+    return [];
+  }
+
+  function buildFaviconBadgeShapes(badgeMode, unreadCount, badgeColors, palette) {
+    const safeCount = Math.max(0, Math.floor(Number(unreadCount) || 0));
+    if (badgeMode === "none" || safeCount <= 0) {
+      return [];
+    }
+    const ring = getLuminance(palette.bgSurface) < DARK_SURFACE_LUM_THRESHOLD ? "#101216" : "#ffffff";
+    if (badgeMode === "dot") {
+      return [
+        ["circle", { cx: "51.5", cy: "12.5", r: "10.5", fill: badgeColors.fill, stroke: ring, "stroke-width": "3" }]
+      ];
+    }
+    const label = safeCount > 99 ? "99+" : String(safeCount);
+    const w = label.length >= 3 ? 42 : (label.length === 2 ? 34 : 26);
+    const h = 26;
+    const x = 62 - w;
+    const y = 2;
+    const fs = label.length >= 3 ? 16 : 18.5;
+    return [
+      ["rect", { x: String(x), y: String(y), width: String(w), height: String(h), rx: "13", fill: badgeColors.fill, stroke: ring, "stroke-width": "2.6" }],
+      ["text", {
+        x: String(x + w / 2),
+        y: String(y + h / 2),
+        fill: badgeColors.ink,
+        "font-family": "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif",
+        "font-size": String(fs),
+        "font-weight": "800",
+        "text-anchor": "middle",
+        "dominant-baseline": "central"
+      }, label]
+    ];
+  }
+
+  function getFaviconRenderParts(settings, unreadCount = 0, styleOverride = null) {
+    const s = settings || DEFAULT_SETTINGS;
+    const styleId = styleOverride || s.faviconStyle;
+    if (!styleId || styleId === "default") {
+      return null;
+    }
+    const palette = resolveFaviconPalette(s);
+    const shapes = buildFaviconShapes(styleId, palette);
+    if (!shapes.length) {
+      return null;
+    }
+    const badgeColors = resolveFaviconBadgeColors(s, palette);
+    const badgeMode = VALID_FAVICON_BADGE_MODES.has(s.faviconBadgeMode) ? s.faviconBadgeMode : "count";
+    const badgeShapes = buildFaviconBadgeShapes(badgeMode, unreadCount, badgeColors, palette);
+    return [...shapes, ...badgeShapes];
+  }
+
+  function createFaviconSvg(settings, unreadCount = 0, doc = globalScope.document, size = 32, styleOverride = null) {
+    if (!doc) {
+      return null;
+    }
+    const nodes = getFaviconRenderParts(settings, unreadCount, styleOverride);
+    if (!nodes) {
+      return null;
+    }
+    const svg = addSvgNode(doc, "svg", {
+      viewBox: "0 0 64 64",
+      width: size,
+      height: size,
+      "aria-hidden": "true"
+    });
+    for (const [tag, attrs, textContent] of nodes) {
+      const node = addSvgNode(doc, tag, attrs);
+      if (typeof textContent === "string") {
+        node.textContent = textContent;
+      }
+      svg.appendChild(node);
+    }
+    return svg;
+  }
+
+  function serializeFaviconSvgDataUrl(settings, unreadCount = 0) {
+    const nodes = getFaviconRenderParts(settings, unreadCount, null);
+    if (!nodes) {
+      return "";
+    }
+    const esc = (str) => String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/"/g, "&quot;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+
+    const renderNode = ([tag, attrs, textContent]) => {
+      const attrStr = Object.entries(attrs).map(([k, v]) => `${k}="${esc(v)}"`).join(" ");
+      if (typeof textContent === "string") {
+        return `<${tag} ${attrStr}>${esc(textContent)}</${tag}>`;
+      }
+      return `<${tag} ${attrStr}/>`;
+    };
+
+    const body = nodes.map(renderNode).join("");
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">${body}</svg>`;
+    return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+  }
+
   globalScope.GMC = {
     STORAGE_KEY: "gmcSettings",
     HEADER_LOGOS,
     UNREAD_TIME_MODES,
+    FAVICON_STYLES,
+    FAVICON_BADGE_MODES,
+    FAVICON_BADGE_COLOR_MODES,
     THEME_COLOR_KEYS,
     MAX_CUSTOM_THEMES,
     DARK_SURFACE_LUM_THRESHOLD,
@@ -959,6 +1185,10 @@
     sanitizeSettings,
     computeThemeTokens,
     createLogoSvg,
+    resolveFaviconPalette,
+    resolveFaviconBadgeColors,
+    createFaviconSvg,
+    serializeFaviconSvgDataUrl,
     normalizeHex,
     computeShade,
     shiftLightness,

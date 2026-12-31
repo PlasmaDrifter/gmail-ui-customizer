@@ -35,7 +35,8 @@ Firefox Manifest V3 WebExtension for customizing Gmail's visual theme, surface d
 - **Selectable Gmail Header Logos**: Choose from six theme-adaptive header logos (*Default* with themed Gmail wordmark, *Folded M*, *Wireframe*, *Paper Plane*, *Dual-Tone*, *Terminal*).
 - **GUI Line Customization**: Control border and divider color, opacity (`0%` to `100%`), general **GUI Thickness** (`0 px` to `4 px`), and separate **Email List Lines** thickness (`0 px` to `4 px`) without double lines across the inbox list, compose windows, inline replies, and reading pane.
 - **Roundness & Spacing Controls**: Adjust corner roundness (`0 px` to `24 px`), gap between email rows (`0 px` to `18 px`), vertical row padding (`2 px` to `18 px`), and text scale (`85%` to `125%`) live without reloading Gmail.
-- **Centered Draggable Modal**: Three-tab (`Themes & Colors`, `Layout`, `Unread Emails`), fixed-height modal that opens over Gmail without dimming the page behind it; accessible from the Firefox toolbar icon or an optional top-bar shortcut next to Gmail's Settings gear.
+- **Custom Favicons & Live Unread Badges Tab**: Choose from 4 maximized vector icon styles (*Rounded Tile*, *Folded M*, *Outline*, *Solid Fill*) or Gmail's *Default*, apply *Match Active Theme* or any of the 10 preset color palettes, and customize unread badges (*Count*, *Dot*, or *Hidden*) with *Accent*, *Classic Red*, or *Custom* badge colors.
+- **Centered Draggable Modal**: Four-tab (`Themes & Colors`, `Layout`, `Unread Emails`, `Favicon`), fixed-height modal that opens over Gmail without dimming the page behind it; accessible from the Firefox toolbar icon or an optional top-bar shortcut next to Gmail's Settings gear.
 - **Backup & Restore**: Export and import custom theme configurations as JSON files, or toggle customization on/off anytime.
 
 ---

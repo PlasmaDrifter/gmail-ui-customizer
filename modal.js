@@ -1021,6 +1021,155 @@
       outline-offset: calc(-1 * max(var(--gmc-u-row-line-w, 1px), 1px));
     }
 
+    .favicon-style-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+    }
+
+    .favicon-style-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 7px 4px;
+      border-radius: 8px;
+      border: 1px solid rgba(128, 138, 156, 0.28);
+      background: rgba(255, 255, 255, 0.03);
+      color: #c7cfde;
+      font-size: 10.5px;
+      font-weight: 550;
+      cursor: pointer;
+      transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+    }
+
+    .favicon-style-btn:hover {
+      background: rgba(255, 255, 255, 0.07);
+      border-color: rgba(160, 174, 198, 0.48);
+    }
+
+    .favicon-style-btn.active {
+      background: color-mix(in srgb, var(--gmc-preview-accent, #6ea8fe) 18%, transparent);
+      border-color: var(--gmc-preview-accent, #6ea8fe);
+      color: #f4f7fc;
+    }
+
+    .favicon-style-thumb {
+      width: 28px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .favicon-default-glyph {
+      width: 22px;
+      height: 22px;
+      border-radius: 5px;
+      border: 1.5px dashed rgba(160, 174, 198, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: #b7c0d1;
+    }
+
+    .favicon-badge-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .favicon-preset-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+
+    .favicon-preset-btn {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6.5px 9px;
+      border-radius: 8px;
+      border: 1px solid rgba(128, 138, 156, 0.25);
+      background: rgba(255, 255, 255, 0.03);
+      color: #d4dbe8;
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: left;
+      min-width: 0;
+    }
+
+    .favicon-preset-btn[data-favicon-preset="auto"] {
+      grid-column: 1 / -1;
+      justify-content: center;
+    }
+
+    .favicon-preset-btn:hover {
+      background: rgba(255, 255, 255, 0.07);
+      border-color: rgba(160, 174, 198, 0.45);
+    }
+
+    .favicon-preset-btn.active {
+      background: color-mix(in srgb, var(--gmc-preview-accent, #6ea8fe) 18%, transparent);
+      border-color: var(--gmc-preview-accent, #6ea8fe);
+      color: #f4f7fc;
+    }
+
+    .favicon-preset-dots {
+      display: inline-flex;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .favicon-preset-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+    }
+
+    .favicon-preset-dot + .favicon-preset-dot {
+      margin-left: -4px;
+    }
+
+    .favicon-preset-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .favicon-preview-strip {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
+    }
+
+    .favicon-preview-cell {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 6px 5px;
+      border-radius: 8px;
+      border: 1px solid rgba(128, 138, 156, 0.25);
+      background: rgba(255, 255, 255, 0.03);
+      font-size: 10.5px;
+      color: #9ba5b8;
+    }
+
+    .favicon-preview-icon {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 34px;
+    }
+
     .preview-icons {
       display: inline-flex;
       align-items: center;
@@ -2339,6 +2488,217 @@
     return panel;
   }
 
+  function buildFaviconTab(refsOut, picker) {
+    const panel = makeEl("div", "tab-panel");
+    const leftCol = makeEl("div", "col");
+    const rightCol = makeEl("div", "col");
+
+    // Icon Style Card
+    const styleCard = makeEl("div", "card");
+    const styleHeader = makeEl("div", "card-header");
+    styleHeader.appendChild(makeEl("span", "card-title", "Favicon Style"));
+    const styleBadge = makeEl("span", "badge", "Default");
+    styleHeader.appendChild(styleBadge);
+
+    const styleGrid = makeEl("div", "favicon-style-grid");
+    const styleButtons = (GMC.FAVICON_STYLES || []).map((item) => {
+      const btn = makeEl("button", "favicon-style-btn");
+      btn.type = "button";
+      btn.dataset.faviconStyle = item.id;
+      btn.title = item.label;
+      btn.setAttribute("aria-label", item.label);
+      const thumb = makeEl("span", "favicon-style-thumb");
+      btn.appendChild(thumb);
+      const shortLabel = item.id === "tile" ? "Tile" : (item.id === "folded" ? "Folded" : (item.id === "solid" ? "Solid" : item.label));
+      btn.appendChild(makeEl("span", "", shortLabel));
+      btn.addEventListener("click", () => {
+        currentSettings.faviconStyle = item.id;
+        emitChange(true);
+      });
+      styleGrid.appendChild(btn);
+      return { id: item.id, btn, thumb };
+    });
+
+    styleCard.appendChild(styleHeader);
+    styleCard.appendChild(styleGrid);
+    leftCol.appendChild(styleCard);
+
+    // Badge Options Card
+    const badgeCard = makeEl("div", "card");
+    const badgeHeader = makeEl("div", "card-header");
+    badgeHeader.appendChild(makeEl("span", "card-title", "Unread Badge"));
+    const badgeResetBtn = makeEl("button", "btn", "Reset");
+    badgeResetBtn.type = "button";
+    badgeResetBtn.addEventListener("click", () => {
+      picker.close();
+      currentSettings.faviconBadgeMode = GMC.DEFAULT_SETTINGS.faviconBadgeMode;
+      currentSettings.faviconBadgeColorMode = GMC.DEFAULT_SETTINGS.faviconBadgeColorMode;
+      currentSettings.faviconBadgeColor = GMC.DEFAULT_SETTINGS.faviconBadgeColor;
+      emitChange(true);
+    });
+    badgeHeader.appendChild(badgeResetBtn);
+
+    const badgeModeLabel = makeEl("div", "control-label-group");
+    badgeModeLabel.appendChild(makeEl("span", "", "Badge Display"));
+    const badgeModeGrid = makeEl("div", "favicon-badge-grid");
+    const badgeModeButtons = (GMC.FAVICON_BADGE_MODES || []).map((m) => {
+      const btn = makeEl("button", "mode-btn", m.label);
+      btn.type = "button";
+      btn.dataset.faviconBadgeMode = m.id;
+      btn.addEventListener("click", () => {
+        currentSettings.faviconBadgeMode = m.id;
+        emitChange(true);
+      });
+      badgeModeGrid.appendChild(btn);
+      return btn;
+    });
+
+    const badgeColorModeLabel = makeEl("div", "control-label-group");
+    badgeColorModeLabel.appendChild(makeEl("span", "", "Badge Color"));
+    const badgeColorModeGrid = makeEl("div", "favicon-badge-grid");
+    const badgeColorModeButtons = (GMC.FAVICON_BADGE_COLOR_MODES || []).map((m) => {
+      const btn = makeEl("button", "mode-btn", m.label);
+      btn.type = "button";
+      btn.dataset.faviconBadgeColorMode = m.id;
+      btn.addEventListener("click", () => {
+        currentSettings.faviconBadgeColorMode = m.id;
+        emitChange(true);
+      });
+      badgeColorModeGrid.appendChild(btn);
+      return btn;
+    });
+
+    const customBadgeRow = makeEl("div", "inline-color-row");
+    customBadgeRow.title = "Pick a custom badge color (switches Badge Color mode to Custom)";
+    const customBadgeLabel = makeEl("label", "toggle-label", "Custom Badge Color");
+    customBadgeLabel.htmlFor = "gmcFaviconBadgeColor";
+    const badgeColorBtn = makeEl("button", "swatch-btn");
+    badgeColorBtn.type = "button";
+    badgeColorBtn.id = "gmcFaviconBadgeColor";
+    const badgeColorSwatch = makeEl("span", "swatch-preview");
+    const badgeColorHex = makeEl("span", "hex-code");
+    badgeColorBtn.appendChild(badgeColorSwatch);
+    badgeColorBtn.appendChild(badgeColorHex);
+    picker.bindTrigger(badgeColorBtn, {
+      label: "Favicon Badge Color",
+      getCurrentColor: () => {
+        const pal = GMC.resolveFaviconPalette(currentSettings);
+        return GMC.resolveFaviconBadgeColors(currentSettings, pal).fill;
+      },
+      getSnapshot: () => ({
+        color: currentSettings.faviconBadgeColor,
+        mode: currentSettings.faviconBadgeColorMode
+      }),
+      applyColor: (hex, immediate) => {
+        currentSettings.faviconBadgeColorMode = "custom";
+        currentSettings.faviconBadgeColor = hex;
+        emitChange(immediate);
+      },
+      restoreSnapshot: (snap) => {
+        currentSettings.faviconBadgeColor = snap.color;
+        currentSettings.faviconBadgeColorMode = snap.mode;
+        emitChange(true);
+      }
+    });
+    customBadgeRow.appendChild(customBadgeLabel);
+    customBadgeRow.appendChild(badgeColorBtn);
+
+    badgeCard.appendChild(badgeHeader);
+    badgeCard.appendChild(badgeModeLabel);
+    badgeCard.appendChild(badgeModeGrid);
+    badgeCard.appendChild(badgeColorModeLabel);
+    badgeCard.appendChild(badgeColorModeGrid);
+    badgeCard.appendChild(customBadgeRow);
+    leftCol.appendChild(badgeCard);
+
+    // Favicon Preset Card (Match Theme + all 10 Presets)
+    const presetCard = makeEl("div", "card");
+    const presetHeader = makeEl("div", "card-header");
+    presetHeader.appendChild(makeEl("span", "card-title", "Favicon Color Preset"));
+    const presetBadge = makeEl("span", "badge", "Match Theme");
+    presetHeader.appendChild(presetBadge);
+
+    const presetGrid = makeEl("div", "favicon-preset-grid");
+    const makePresetBtn = (id, label, colorA, colorB) => {
+      const btn = makeEl("button", "favicon-preset-btn");
+      btn.type = "button";
+      btn.dataset.faviconPreset = id;
+      btn.title = label;
+      btn.setAttribute("aria-label", label);
+      const dots = makeEl("span", "favicon-preset-dots");
+      const dotA = makeEl("span", "favicon-preset-dot");
+      dotA.style.backgroundColor = colorA;
+      const dotB = makeEl("span", "favicon-preset-dot");
+      dotB.style.backgroundColor = colorB;
+      dots.appendChild(dotA);
+      dots.appendChild(dotB);
+      btn.appendChild(dots);
+      btn.appendChild(makeEl("span", "favicon-preset-label", label));
+      btn.addEventListener("click", () => {
+        currentSettings.faviconPreset = id;
+        emitChange(true);
+      });
+      presetGrid.appendChild(btn);
+      return { id, btn, dotA, dotB };
+    };
+
+    const presetButtons = [
+      makePresetBtn("auto", "Match Active Theme", currentSettings.bgSurface, currentSettings.accentColor)
+    ];
+    for (const [id, p] of Object.entries(GMC.PRESETS || {})) {
+      presetButtons.push(makePresetBtn(id, p.label, p.bgSurface, p.accentColor));
+    }
+
+    presetCard.appendChild(presetHeader);
+    presetCard.appendChild(presetGrid);
+    rightCol.appendChild(presetCard);
+
+    // Full-Width Live Preview Card
+    const previewCard = makeEl("div", "card tab-panel-full");
+    const previewHeader = makeEl("div", "card-header");
+    previewHeader.appendChild(makeEl("span", "card-title", "Live Favicon Preview"));
+    previewHeader.appendChild(makeEl("span", "helper-text", "Icons fill the full tab slot; badge updates live from Gmail's unread count"));
+
+    const previewStrip = makeEl("div", "favicon-preview-strip");
+    const previewCells = [
+      { id: "clean", label: "No Unread", count: 0, size: 34 },
+      { id: "c3", label: "3 Unread", count: 3, size: 34 },
+      { id: "c24", label: "24 Unread", count: 24, size: 34 },
+      { id: "c120", label: "99+ Overflow", count: 120, size: 34 },
+      { id: "s16", label: "Tab 16px", count: 3, size: 16 },
+      { id: "s32", label: "HiDPI 32px", count: 24, size: 32 }
+    ].map((spec) => {
+      const cell = makeEl("div", "favicon-preview-cell");
+      const iconSlot = makeEl("div", "favicon-preview-icon");
+      cell.appendChild(iconSlot);
+      cell.appendChild(makeEl("span", "", spec.label));
+      previewStrip.appendChild(cell);
+      return { ...spec, iconSlot };
+    });
+
+    previewCard.appendChild(previewHeader);
+    previewCard.appendChild(previewStrip);
+
+    panel.appendChild(leftCol);
+    panel.appendChild(rightCol);
+    panel.appendChild(previewCard);
+
+    Object.assign(refsOut, {
+      faviconStyleBadge: styleBadge,
+      faviconStyleButtons: styleButtons,
+      faviconBadgeModeButtons: badgeModeButtons,
+      faviconBadgeColorModeButtons: badgeColorModeButtons,
+      faviconBadgeColorSwatch: badgeColorSwatch,
+      faviconBadgeColorHex: badgeColorHex,
+      faviconPresetBadge: presetBadge,
+      faviconPresetButtons: presetButtons,
+      faviconPreviewCells: previewCells,
+      renderedFaviconSig: ""
+    });
+
+    return panel;
+  }
+
   /* ========================================================================
      5. Modal Rendering & Saved Theme Grid
      ======================================================================== */
@@ -2447,6 +2807,93 @@
     ctrl.badge.textContent = badgeText;
   }
 
+  function renderFaviconPreview(s) {
+    if (!refs || !refs.faviconStyleButtons) {
+      return;
+    }
+    const palette = GMC.resolveFaviconPalette(s);
+    const badgeColors = GMC.resolveFaviconBadgeColors(s, palette);
+    const activeSurface = GMC.shiftLightness(s.bgSurface, s.shadeOffset || 0);
+    const renderSig = [
+      s.faviconStyle,
+      s.faviconPreset,
+      s.faviconBadgeMode,
+      s.faviconBadgeColorMode,
+      badgeColors.fill,
+      palette.bgSurface,
+      palette.accentColor,
+      palette.textPrimary,
+      palette.textMuted,
+      palette.sidebarIconColor,
+      palette.lineColor,
+      activeSurface,
+      s.accentColor
+    ].join("|");
+    if (refs.renderedFaviconSig === renderSig) {
+      return;
+    }
+    refs.renderedFaviconSig = renderSig;
+
+    const styleInfo = (GMC.FAVICON_STYLES || []).find((item) => item.id === s.faviconStyle);
+    refs.faviconStyleBadge.textContent = styleInfo ? styleInfo.label : "Default";
+
+    for (const entry of refs.faviconStyleButtons) {
+      const isActive = entry.id === s.faviconStyle;
+      entry.btn.classList.toggle("active", isActive);
+      entry.btn.setAttribute("aria-pressed", isActive ? "true" : "false");
+      entry.thumb.textContent = "";
+      if (entry.id === "default") {
+        entry.thumb.appendChild(makeEl("span", "favicon-default-glyph", "M"));
+      } else if (typeof GMC.createFaviconSvg === "function") {
+        const svg = GMC.createFaviconSvg(s, 0, document, 26, entry.id);
+        if (svg) {
+          entry.thumb.appendChild(svg);
+        }
+      }
+    }
+
+    const presetInfo = GMC.PRESETS[s.faviconPreset];
+    refs.faviconPresetBadge.textContent = s.faviconPreset === "auto"
+      ? "Match Theme"
+      : (presetInfo ? presetInfo.label : "Match Theme");
+
+    for (const entry of refs.faviconPresetButtons) {
+      const isActive = entry.id === s.faviconPreset;
+      entry.btn.classList.toggle("active", isActive);
+      entry.btn.setAttribute("aria-pressed", isActive ? "true" : "false");
+      if (entry.id === "auto") {
+        entry.dotA.style.backgroundColor = activeSurface;
+        entry.dotB.style.backgroundColor = s.accentColor;
+      }
+    }
+
+    for (const btn of refs.faviconBadgeModeButtons) {
+      const isActive = btn.dataset.faviconBadgeMode === s.faviconBadgeMode;
+      btn.classList.toggle("active", isActive);
+      btn.setAttribute("aria-pressed", isActive ? "true" : "false");
+    }
+    for (const btn of refs.faviconBadgeColorModeButtons) {
+      const isActive = btn.dataset.faviconBadgeColorMode === s.faviconBadgeColorMode;
+      btn.classList.toggle("active", isActive);
+      btn.setAttribute("aria-pressed", isActive ? "true" : "false");
+    }
+
+    refs.faviconBadgeColorSwatch.style.backgroundColor = badgeColors.fill;
+    refs.faviconBadgeColorHex.textContent = badgeColors.fill.toUpperCase();
+
+    for (const cell of refs.faviconPreviewCells) {
+      cell.iconSlot.textContent = "";
+      if (s.faviconStyle === "default") {
+        cell.iconSlot.appendChild(makeEl("span", "favicon-default-glyph", "M"));
+      } else if (typeof GMC.createFaviconSvg === "function") {
+        const svg = GMC.createFaviconSvg(s, cell.count, document, cell.size);
+        if (svg) {
+          cell.iconSlot.appendChild(svg);
+        }
+      }
+    }
+  }
+
   function renderModal() {
     if (!refs) {
       return;
@@ -2536,6 +2983,7 @@
     }
 
     renderUnreadPreview(tokens, s);
+    renderFaviconPreview(s);
   }
 
   /* ========================================================================
@@ -2644,13 +3092,15 @@
     const themesPanel = buildThemesTab(refsOut, picker);
     const layoutPanel = buildLayoutTab(refsOut, picker);
     const unreadPanel = buildUnreadTab(refsOut, picker);
+    const faviconPanel = buildFaviconTab(refsOut, picker);
 
     const tabsBar = makeEl("div", "tabs-bar");
     tabsBar.setAttribute("role", "tablist");
     const tabEntries = [
       { id: "themes", label: "Themes & Colors", panel: themesPanel },
       { id: "layout", label: "Layout", panel: layoutPanel },
-      { id: "unread", label: "Unread Emails", panel: unreadPanel }
+      { id: "unread", label: "Unread Emails", panel: unreadPanel },
+      { id: "favicon", label: "Favicon", panel: faviconPanel }
     ].map((entry) => {
       const tabId = `gmc-tab-${entry.id}`;
       const panelId = `gmc-panel-${entry.id}`;
@@ -2669,7 +3119,7 @@
     const body = makeEl("div", "body");
     const setActiveTab = (tabId) => {
       picker.close();
-      activeTab = tabId === "layout" || tabId === "unread" ? tabId : "themes";
+      activeTab = tabId === "layout" || tabId === "unread" || tabId === "favicon" ? tabId : "themes";
       for (const entry of tabEntries) {
         const isActive = entry.id === activeTab;
         entry.btn.classList.toggle("active", isActive);
@@ -2748,6 +3198,7 @@
     refsOut.themesTabBtn = tabEntries[0].btn;
     refsOut.layoutTabBtn = tabEntries[1].btn;
     refsOut.unreadTabBtn = tabEntries[2].btn;
+    refsOut.faviconTabBtn = tabEntries[3].btn;
     refs = refsOut;
     hostEl = host;
     return host;

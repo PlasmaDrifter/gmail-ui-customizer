@@ -33,7 +33,8 @@
     "gmc-settings-modal-host",
     "gmc-custom-logo",
     "gmc-default-wordmark",
-    "gmc-header-btn"
+    "gmc-header-btn",
+    "gmc-custom-favicon"
   ]);
 
   const EXTENSION_GLYPH_CLASSES = [
@@ -116,6 +117,10 @@
   let footerSyncTimer = null;
   let appliedRootEnabled = null;
   let appliedRootLogoId = null;
+  let lastFaviconSig = "";
+  let isApplyingFavicon = false;
+  let faviconObserver = null;
+  let faviconSyncTimer = null;
   let appliedSettingsEditorSig = "";
   let spriteProbeRevision = 1;
   const appliedRootAttrs = Object.create(null);
@@ -2723,6 +2728,7 @@
     footerSyncTimer = null;
     syncHeaderButton();
     syncHeaderLogo();
+    syncFavicon(false);
     if (!currentSettings.enabled) {
       syncCollapsedNavState();
       return;
@@ -3179,6 +3185,255 @@
     }
   }
 
+  function parseCountDigits(raw) {
+    const digits = String(raw || "").replace(/[^\d]/g, "");
+    if (!digits) {
+      return 0;
+    }
+    const count = parseInt(digits, 10);
+    return Number.isFinite(count) && count > 0 ? count : 0;
+  }
+
+  function parseUnreadCount() {
+    // Prefer Gmail's Inbox nav badge when mounted so email subjects with "(2026)" do not trigger false counts.
+    const inboxRow = document.querySelector(".aHS-bnt");
+    if (inboxRow) {
+      const bsu = inboxRow.querySelector(".bsU");
+      if (bsu) {
+        return parseCountDigits(bsu.textContent);
+      }
+      const inboxLink = inboxRow.querySelector("a[aria-label]");
+      const aria = inboxLink ? String(inboxLink.getAttribute("aria-label") || "") : "";
+      const ariaMatch = aria.match(/(\d[\d.,\s\u00a0]*)\s*(?:unread|non\s+lu|no\s+le[ií]d|ungelesen|não\s+lid|non\s+lett)/i);
+      if (ariaMatch) {
+        return parseCountDigits(ariaMatch[1]);
+      }
+      return 0;
+    }
+
+    const title = String(document.title || "");
+    const folderMatch =
+      title.match(/^[^\s()]+(?:\s+[^\s()]+)?\s*\(([0-9][0-9.,\s\u00a0]*)\)\s*(?:[-\u2013\u2014]|$)/) ||
+      title.match(/^\(([0-9][0-9.,\s\u00a0]*)\)\s+/);
+    return folderMatch ? parseCountDigits(folderMatch[1]) : 0;
+  }
+
+  function restoreNativeFavicons() {
+    if (faviconSyncTimer !== null) {
+      clearTimeout(faviconSyncTimer);
+      faviconSyncTimer = null;
+    }
+    const head = document.head;
+    if (!head) {
+      return;
+    }
+    isApplyingFavicon = true;
+    try {
+      const customLink = document.getElementById("gmc-custom-favicon");
+      if (customLink) {
+        customLink.remove();
+      }
+      for (const link of head.querySelectorAll('link[data-gmc-orig-href]')) {
+        const origHref = link.getAttribute("data-gmc-orig-href");
+        const origType = link.getAttribute("data-gmc-orig-type");
+        const origSizes = link.getAttribute("data-gmc-orig-sizes");
+        if (origHref !== null && link.getAttribute("href") !== origHref) {
+          link.setAttribute("href", origHref);
+        }
+        if (origType !== null) {
+          if (origType) {
+            if (link.getAttribute("type") !== origType) {
+              link.setAttribute("type", origType);
+            }
+          } else {
+            link.removeAttribute("type");
+          }
+        }
+        if (origSizes !== null) {
+          if (origSizes) {
+            if (link.getAttribute("sizes") !== origSizes) {
+              link.setAttribute("sizes", origSizes);
+            }
+          } else {
+            link.removeAttribute("sizes");
+          }
+        }
+        link.removeAttribute("data-gmc-orig-href");
+        link.removeAttribute("data-gmc-orig-type");
+        link.removeAttribute("data-gmc-orig-sizes");
+        link.removeAttribute("data-gmc-last-href");
+      }
+    } finally {
+      isApplyingFavicon = false;
+    }
+  }
+
+  function syncFavicon(force = false) {
+    if (faviconSyncTimer !== null) {
+      clearTimeout(faviconSyncTimer);
+      faviconSyncTimer = null;
+    }
+    const head = document.head;
+    if (!head) {
+      return;
+    }
+    const s = currentSettings || GMC.DEFAULT_SETTINGS;
+    const active = s.enabled && s.faviconStyle && s.faviconStyle !== "default";
+    if (!active) {
+      if (lastFaviconSig !== "native" || document.getElementById("gmc-custom-favicon")) {
+        lastFaviconSig = "native";
+        restoreNativeFavicons();
+      }
+      return;
+    }
+
+    const unreadCount = parseUnreadCount();
+    const palette = GMC.resolveFaviconPalette(s);
+    const badgeColors = GMC.resolveFaviconBadgeColors(s, palette);
+    const sig = [
+      s.faviconStyle,
+      palette.bgSurface,
+      palette.accentColor,
+      palette.textPrimary,
+      palette.textMuted,
+      palette.sidebarIconColor,
+      palette.lineColor,
+      s.faviconBadgeMode,
+      badgeColors.fill,
+      unreadCount > 99 ? "99+" : unreadCount
+    ].join("|");
+
+    let customLink = document.getElementById("gmc-custom-favicon");
+    if (!force && sig === lastFaviconSig && customLink && head.contains(customLink)) {
+      return;
+    }
+    const dataUrl = GMC.serializeFaviconSvgDataUrl(s, unreadCount);
+    if (!dataUrl) {
+      return;
+    }
+
+    lastFaviconSig = sig;
+    isApplyingFavicon = true;
+    try {
+      for (const link of head.querySelectorAll('link[rel~="icon"], link[rel="shortcut icon"]')) {
+        if (link.id === "gmc-custom-favicon") {
+          continue;
+        }
+        const curHref = link.getAttribute("href") || "";
+        const lastWritten = link.getAttribute("data-gmc-last-href");
+        // Track Gmail's latest native favicon URL so restoring Default reflects the current unread state.
+        if (!link.hasAttribute("data-gmc-orig-href") || (lastWritten !== null && curHref !== lastWritten)) {
+          link.setAttribute("data-gmc-orig-href", curHref);
+          const curType = link.getAttribute("type") || "";
+          const curSizes = link.getAttribute("sizes") || "";
+          if (curType !== "image/svg+xml" || !link.hasAttribute("data-gmc-orig-type")) {
+            link.setAttribute("data-gmc-orig-type", curType);
+          }
+          if (curSizes !== "any" || !link.hasAttribute("data-gmc-orig-sizes")) {
+            link.setAttribute("data-gmc-orig-sizes", curSizes);
+          }
+        }
+        if (curHref !== dataUrl) {
+          link.setAttribute("href", dataUrl);
+        }
+        link.setAttribute("data-gmc-last-href", dataUrl);
+        if (link.getAttribute("type") !== "image/svg+xml") {
+          link.setAttribute("type", "image/svg+xml");
+        }
+        if (link.getAttribute("sizes") !== "any") {
+          link.setAttribute("sizes", "any");
+        }
+      }
+
+      if (!customLink) {
+        customLink = document.createElement("link");
+        customLink.id = "gmc-custom-favicon";
+        customLink.setAttribute("rel", "icon");
+        customLink.setAttribute("type", "image/svg+xml");
+        customLink.setAttribute("sizes", "any");
+      }
+      if (customLink.getAttribute("href") !== dataUrl) {
+        customLink.setAttribute("href", dataUrl);
+      }
+      if (head.lastElementChild !== customLink) {
+        head.appendChild(customLink);
+      }
+    } finally {
+      isApplyingFavicon = false;
+    }
+  }
+
+  function scheduleFaviconSync(force = false) {
+    if (faviconSyncTimer !== null) {
+      clearTimeout(faviconSyncTimer);
+    }
+    faviconSyncTimer = setTimeout(() => {
+      faviconSyncTimer = null;
+      syncFavicon(force);
+    }, 60);
+  }
+
+  function initFaviconObserver() {
+    if (faviconObserver || typeof MutationObserver === "undefined") {
+      return;
+    }
+    const startObserve = () => {
+      if (faviconObserver || !document.head) {
+        return;
+      }
+      faviconObserver = new MutationObserver((mutations) => {
+        if (isApplyingFavicon) {
+          return;
+        }
+        const s = currentSettings || GMC.DEFAULT_SETTINGS;
+        if (!s.enabled || !s.faviconStyle || s.faviconStyle === "default") {
+          return;
+        }
+        for (const m of mutations) {
+          const t = m.target;
+          if (t && (t.nodeName === "TITLE" || (t.parentElement && t.parentElement.nodeName === "TITLE"))) {
+            scheduleFaviconSync(false);
+            return;
+          }
+          if (m.type === "attributes" && t && t.nodeName === "LINK" && t.id !== "gmc-custom-favicon") {
+            const rel = (t.getAttribute("rel") || "").toLowerCase();
+            if (rel.includes("icon")) {
+              scheduleFaviconSync(true);
+              return;
+            }
+          }
+          if (m.type === "childList") {
+            for (const node of m.addedNodes) {
+              if (node && node.nodeName === "TITLE") {
+                scheduleFaviconSync(false);
+                return;
+              }
+              if (node && node.nodeName === "LINK" && node.id !== "gmc-custom-favicon") {
+                const rel = (node.getAttribute("rel") || "").toLowerCase();
+                if (rel.includes("icon")) {
+                  scheduleFaviconSync(true);
+                  return;
+                }
+              }
+            }
+          }
+        }
+      });
+      faviconObserver.observe(document.head, {
+        childList: true,
+        subtree: true,
+        characterData: true,
+        attributes: true,
+        attributeFilter: ["href", "rel"]
+      });
+    };
+    if (document.head) {
+      startObserve();
+    } else {
+      document.addEventListener("DOMContentLoaded", startObserve, { once: true });
+    }
+  }
+
   function applySettingsToRoot(rawSettings, skipSanitize) {
     const root = document.documentElement;
     if (!root) {
@@ -3209,6 +3464,7 @@
       if (logoChanged && document.body) {
         syncHeaderLogo();
       }
+      syncFavicon(false);
       if (enabledChanged && document.body) {
         pauseForcedPositions();
         syncCollapsedNavState();
@@ -3264,6 +3520,7 @@
     if (logoChanged && document.body) {
       syncHeaderLogo();
     }
+    syncFavicon(false);
     if (enabledChanged && document.body) {
       resumeForcedPositions();
       syncAllUiHooks();
@@ -3331,6 +3588,7 @@
 
   loadFromStorage();
   initFooterObserver();
+  initFaviconObserver();
 
   if (typeof browser !== "undefined" && browser.storage && browser.storage.onChanged) {
     browser.storage.onChanged.addListener((changes, areaName) => {
