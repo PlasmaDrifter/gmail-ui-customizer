@@ -118,8 +118,10 @@
   let appliedRootEnabled = null;
   let appliedRootLogoId = null;
   let lastFaviconSig = "";
+  let lastFaviconDataUrl = "";
   let isApplyingFavicon = false;
   let faviconObserver = null;
+  let faviconHeadWaitObserver = null;
   let faviconSyncTimer = null;
   let appliedSettingsEditorSig = "";
   let spriteProbeRevision = 1;
@@ -3218,11 +3220,50 @@
     return folderMatch ? parseCountDigits(folderMatch[1]) : 0;
   }
 
+  function isIconLinkNode(el) {
+    if (!el || el.nodeName !== "LINK") {
+      return false;
+    }
+    if (el.id === "gmc-custom-favicon") {
+      return true;
+    }
+    const rel = String(el.getAttribute("rel") || "").trim().toLowerCase();
+    return rel ? rel.split(/\s+/).includes("icon") : false;
+  }
+
+  function hasDriftedFaviconLinks(head, customLink, dataUrl) {
+    if (!customLink || !head.contains(customLink) || head.lastElementChild !== customLink) {
+      return true;
+    }
+    if (
+      customLink.getAttribute("href") !== dataUrl ||
+      customLink.getAttribute("rel") !== "icon" ||
+      customLink.getAttribute("type") !== "image/svg+xml" ||
+      customLink.getAttribute("sizes") !== "any"
+    ) {
+      return true;
+    }
+    for (const link of head.querySelectorAll('link[rel~="icon" i]')) {
+      if (link.id === "gmc-custom-favicon") {
+        continue;
+      }
+      if (
+        link.getAttribute("href") !== dataUrl ||
+        link.getAttribute("type") !== "image/svg+xml" ||
+        link.getAttribute("sizes") !== "any"
+      ) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   function restoreNativeFavicons() {
     if (faviconSyncTimer !== null) {
       clearTimeout(faviconSyncTimer);
       faviconSyncTimer = null;
     }
+    lastFaviconDataUrl = "";
     const head = document.head;
     if (!head) {
       return;
@@ -3306,7 +3347,12 @@
     ].join("|");
 
     let customLink = document.getElementById("gmc-custom-favicon");
-    if (!force && sig === lastFaviconSig && customLink && head.contains(customLink)) {
+    if (
+      !force &&
+      sig === lastFaviconSig &&
+      lastFaviconDataUrl &&
+      !hasDriftedFaviconLinks(head, customLink, lastFaviconDataUrl)
+    ) {
       return;
     }
     const dataUrl = GMC.serializeFaviconSvgDataUrl(s, unreadCount);
@@ -3315,9 +3361,10 @@
     }
 
     lastFaviconSig = sig;
+    lastFaviconDataUrl = dataUrl;
     isApplyingFavicon = true;
     try {
-      for (const link of head.querySelectorAll('link[rel~="icon"], link[rel="shortcut icon"]')) {
+      for (const link of head.querySelectorAll('link[rel~="icon" i]')) {
         if (link.id === "gmc-custom-favicon") {
           continue;
         }
@@ -3350,8 +3397,14 @@
       if (!customLink) {
         customLink = document.createElement("link");
         customLink.id = "gmc-custom-favicon";
+      }
+      if (customLink.getAttribute("rel") !== "icon") {
         customLink.setAttribute("rel", "icon");
+      }
+      if (customLink.getAttribute("type") !== "image/svg+xml") {
         customLink.setAttribute("type", "image/svg+xml");
+      }
+      if (customLink.getAttribute("sizes") !== "any") {
         customLink.setAttribute("sizes", "any");
       }
       if (customLink.getAttribute("href") !== dataUrl) {
@@ -3383,6 +3436,10 @@
       if (faviconObserver || !document.head) {
         return;
       }
+      if (faviconHeadWaitObserver) {
+        faviconHeadWaitObserver.disconnect();
+        faviconHeadWaitObserver = null;
+      }
       faviconObserver = new MutationObserver((mutations) => {
         if (isApplyingFavicon) {
           return;
@@ -3397,25 +3454,24 @@
             scheduleFaviconSync(false);
             return;
           }
-          if (m.type === "attributes" && t && t.nodeName === "LINK" && t.id !== "gmc-custom-favicon") {
-            const rel = (t.getAttribute("rel") || "").toLowerCase();
-            if (rel.includes("icon")) {
+          // Watch #gmc-custom-favicon too in case Gmail mutates the last icon link directly.
+          if (m.type === "attributes" && isIconLinkNode(t)) {
+            if (t.getAttribute("href") !== lastFaviconDataUrl || t.id === "gmc-custom-favicon") {
               scheduleFaviconSync(true);
               return;
             }
           }
           if (m.type === "childList") {
             for (const node of m.addedNodes) {
-              if (node && node.nodeName === "TITLE") {
-                scheduleFaviconSync(false);
+              if (node && (node.nodeName === "TITLE" || isIconLinkNode(node))) {
+                scheduleFaviconSync(node.nodeName !== "TITLE");
                 return;
               }
-              if (node && node.nodeName === "LINK" && node.id !== "gmc-custom-favicon") {
-                const rel = (node.getAttribute("rel") || "").toLowerCase();
-                if (rel.includes("icon")) {
-                  scheduleFaviconSync(true);
-                  return;
-                }
+            }
+            for (const node of m.removedNodes) {
+              if (node && (node.nodeName === "TITLE" || isIconLinkNode(node))) {
+                scheduleFaviconSync(true);
+                return;
               }
             }
           }
@@ -3426,14 +3482,26 @@
         subtree: true,
         characterData: true,
         attributes: true,
-        attributeFilter: ["href", "rel"]
+        attributeFilter: ["href", "rel", "type", "sizes"]
       });
+      syncFavicon(true);
     };
     if (document.head) {
       startObserve();
+    } else if (document.documentElement) {
+      // At document_start, document.head may not exist yet; attach as soon as it is inserted.
+      faviconHeadWaitObserver = new MutationObserver(() => {
+        if (document.head) {
+          startObserve();
+        }
+      });
+      faviconHeadWaitObserver.observe(document.documentElement, { childList: true });
+      document.addEventListener("DOMContentLoaded", startObserve, { once: true });
     } else {
       document.addEventListener("DOMContentLoaded", startObserve, { once: true });
     }
+    globalScope.addEventListener("load", () => syncFavicon(true));
+    globalScope.addEventListener("pageshow", () => syncFavicon(true));
   }
 
   function applySettingsToRoot(rawSettings, skipSanitize) {
