@@ -123,6 +123,8 @@
   let faviconObserver = null;
   let faviconHeadWaitObserver = null;
   let faviconSyncTimer = null;
+  let faviconBurstCount = 0;
+  let faviconBurstWindowStart = 0;
   let appliedSettingsEditorSig = "";
   let spriteProbeRevision = 1;
   const appliedRootAttrs = Object.create(null);
@@ -3305,6 +3307,9 @@
         link.removeAttribute("data-gmc-last-href");
       }
     } finally {
+      if (faviconObserver) {
+        faviconObserver.takeRecords();
+      }
       isApplyingFavicon = false;
     }
   }
@@ -3414,8 +3419,40 @@
         head.appendChild(customLink);
       }
     } finally {
+      if (faviconObserver) {
+        faviconObserver.takeRecords();
+      }
       isApplyingFavicon = false;
     }
+  }
+
+  function isIconLinkDrifted(el, dataUrl) {
+    if (!el || el.nodeName !== "LINK") {
+      return false;
+    }
+    if (el.getAttribute("href") !== dataUrl) {
+      return true;
+    }
+    if (el.getAttribute("type") !== "image/svg+xml" || el.getAttribute("sizes") !== "any") {
+      return true;
+    }
+    return el.id === "gmc-custom-favicon" && el.getAttribute("rel") !== "icon";
+  }
+
+  function syncFaviconImmediate(force = false) {
+    const now = Date.now();
+    if (now - faviconBurstWindowStart > 200) {
+      faviconBurstWindowStart = now;
+      faviconBurstCount = 0;
+    }
+    faviconBurstCount += 1;
+    // Sync synchronously in the MutationObserver microtask so Firefox never paints Gmail's default icon.
+    // Guard against rapid fight-loops by deferring briefly after bursts.
+    if (faviconBurstCount <= 6) {
+      syncFavicon(force);
+      return;
+    }
+    scheduleFaviconSync(force);
   }
 
   function scheduleFaviconSync(force = false) {
@@ -3425,7 +3462,7 @@
     faviconSyncTimer = setTimeout(() => {
       faviconSyncTimer = null;
       syncFavicon(force);
-    }, 60);
+    }, 30);
   }
 
   function initFaviconObserver() {
@@ -3451,26 +3488,26 @@
         for (const m of mutations) {
           const t = m.target;
           if (t && (t.nodeName === "TITLE" || (t.parentElement && t.parentElement.nodeName === "TITLE"))) {
-            scheduleFaviconSync(false);
+            syncFaviconImmediate(false);
             return;
           }
           // Watch #gmc-custom-favicon too in case Gmail mutates the last icon link directly.
           if (m.type === "attributes" && isIconLinkNode(t)) {
-            if (t.getAttribute("href") !== lastFaviconDataUrl || t.id === "gmc-custom-favicon") {
-              scheduleFaviconSync(true);
+            if (isIconLinkDrifted(t, lastFaviconDataUrl)) {
+              syncFaviconImmediate(true);
               return;
             }
           }
           if (m.type === "childList") {
             for (const node of m.addedNodes) {
               if (node && (node.nodeName === "TITLE" || isIconLinkNode(node))) {
-                scheduleFaviconSync(node.nodeName !== "TITLE");
+                syncFaviconImmediate(node.nodeName !== "TITLE");
                 return;
               }
             }
             for (const node of m.removedNodes) {
               if (node && (node.nodeName === "TITLE" || isIconLinkNode(node))) {
-                scheduleFaviconSync(true);
+                syncFaviconImmediate(true);
                 return;
               }
             }
@@ -3484,7 +3521,7 @@
         attributes: true,
         attributeFilter: ["href", "rel", "type", "sizes"]
       });
-      syncFavicon(true);
+      syncFavicon(false);
     };
     if (document.head) {
       startObserve();
@@ -3500,8 +3537,8 @@
     } else {
       document.addEventListener("DOMContentLoaded", startObserve, { once: true });
     }
-    globalScope.addEventListener("load", () => syncFavicon(true));
-    globalScope.addEventListener("pageshow", () => syncFavicon(true));
+    globalScope.addEventListener("load", () => syncFavicon(false));
+    globalScope.addEventListener("pageshow", () => syncFavicon(false));
   }
 
   function applySettingsToRoot(rawSettings, skipSanitize) {
