@@ -1,6 +1,6 @@
 # Gmail UI Customizer
 
-Firefox Manifest V3 WebExtension for customizing Gmail's visual theme, surface darkness or light colors, email body styling, unread email highlights, sidebar icon sizing and tinting, GUI line color and thickness, row spacing, header lockup logo, and corner roundness directly inside Gmail with live updates.
+Firefox Manifest V3 WebExtension for customizing Gmail's visual theme, surface darkness or light colors, email body styling, unread email highlights, custom favicons with live unread badges, sidebar icon sizing and tinting, GUI line color and thickness, row spacing, header lockup logo, and corner roundness directly inside Gmail with live updates.
 
 **[Install from Firefox Add-ons (AMO)](https://addons.mozilla.org/en-US/firefox/addon/gmail-ui-customizer/)**
 
@@ -11,8 +11,13 @@ Firefox Manifest V3 WebExtension for customizing Gmail's visual theme, surface d
 | --- | --- |
 | ![Themes & Colors Settings Tab](screenshots/themes-settings.png) | ![Layout Settings Tab](screenshots/layout-settings.png) |
 
-### Unread Emails Settings (`Warm Charcoal`)
-![Unread Emails Settings Tab](screenshots/unread-settings.png)
+### Unread Emails & Favicon Settings
+| Unread Emails (`Warm Charcoal`) | Favicon (`Tokyo Night`, `Folded M` + `Classic Red`) |
+| --- | --- |
+| ![Unread Emails Settings Tab](screenshots/unread-settings.png) | ![Favicon Settings Tab](screenshots/favicon-settings.png) |
+
+### Custom Favicon Presets (10 Themes, 4 Styles & Live Unread Badges)
+![Custom Favicon Presets](screenshots/favicon-presets.png)
 
 ### Varied Theme & Border Views
 | Tokyo Night (`22 px` Radius, `3.5 px` Borders, `NEW` Badge) | Warm Paper Light (`22 px` Radius, `3.5 px` Borders, `Time Pill`) |
@@ -35,7 +40,7 @@ Firefox Manifest V3 WebExtension for customizing Gmail's visual theme, surface d
 - **Selectable Gmail Header Logos**: Choose from six theme-adaptive header logos (*Default* with themed Gmail wordmark, *Folded M*, *Wireframe*, *Paper Plane*, *Dual-Tone*, *Terminal*).
 - **GUI Line Customization**: Control border and divider color, opacity (`0%` to `100%`), general **GUI Thickness** (`0 px` to `4 px`), and separate **Email List Lines** thickness (`0 px` to `4 px`) without double lines across the inbox list, compose windows, inline replies, and reading pane.
 - **Roundness & Spacing Controls**: Adjust corner roundness (`0 px` to `24 px`), gap between email rows (`0 px` to `18 px`), vertical row padding (`2 px` to `18 px`), and text scale (`85%` to `125%`) live without reloading Gmail.
-- **Custom Favicons & Live Unread Badges Tab**: Choose from 4 maximized vector icon styles (*Rounded Tile*, *Folded M*, *Outline*, *Solid Fill*) or Gmail's *Default*, apply *Match Active Theme* or any of the 10 preset color palettes, and customize unread badges (*Count*, *Dot*, or *Hidden*) with *Accent*, *Classic Red*, or *Custom* badge colors.
+- **Custom Favicons & Live Unread Badges Tab**: Dedicated **Favicon** tab with four maximized `64x64` vector icon styles (*Rounded Tile*, *Folded M*, *Outline*, *Solid Fill*) plus Gmail's *Default* icon, **Match Active Theme** (follows active surface, accent, and *Shade Offset*) or any of the 10 preset color palettes, live preview strip (*No Unread*, `3`, `24`, `99+`, *Tab 16px*, *HiDPI 32px*), and unread badge controls (*Count*, *Dot*, or *Hidden* display with *Accent*, *Classic Red* `#d93025`, or *Custom* color picker). Unread counts are read from Gmail's Inbox nav badge when mounted (with a strict folder-prefix title fallback so subjects containing numbers like `(2026)` do not trigger false counts), use WCAG-safe auto-contrast badge text, and restore Gmail's current native favicon cleanly when disabled or reset to *Default*.
 - **Centered Draggable Modal**: Four-tab (`Themes & Colors`, `Layout`, `Unread Emails`, `Favicon`), fixed-height modal that opens over Gmail without dimming the page behind it; accessible from the Firefox toolbar icon or an optional top-bar shortcut next to Gmail's Settings gear.
 - **Backup & Restore**: Export and import custom theme configurations as JSON files, or toggle customization on/off anytime.
 
