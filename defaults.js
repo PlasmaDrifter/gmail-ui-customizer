@@ -322,6 +322,7 @@
     faviconBadgeMode: "count",      // "count" | "dot" | "none"
     faviconBadgeColorMode: "accent", // "accent" | "red" | "custom"
     faviconBadgeColor: FAVICON_CLASSIC_RED,
+    faviconBadgeScale: 115,         // 75 to 150 %
     customThemes: []
   };
 
@@ -817,6 +818,7 @@
         ? src.faviconBadgeColorMode
         : DEFAULT_SETTINGS.faviconBadgeColorMode,
       faviconBadgeColor: normalizeHex(src.faviconBadgeColor, DEFAULT_SETTINGS.faviconBadgeColor),
+      faviconBadgeScale: clampNumber(src.faviconBadgeScale, DEFAULT_SETTINGS.faviconBadgeScale, 75, 150),
       customThemes
     };
   }
@@ -1071,28 +1073,41 @@
     return [];
   }
 
-  function buildFaviconBadgeShapes(badgeMode, unreadCount, badgeColors, palette) {
+  function buildFaviconBadgeShapes(badgeMode, unreadCount, badgeColors, palette, badgeScale = DEFAULT_SETTINGS.faviconBadgeScale) {
     const safeCount = Math.max(0, Math.floor(Number(unreadCount) || 0));
     if (badgeMode === "none" || safeCount <= 0) {
       return [];
     }
+    const k = clampNumber(badgeScale, DEFAULT_SETTINGS.faviconBadgeScale, 75, 150) / 100;
     const ring = getLuminance(palette.bgSurface) < DARK_SURFACE_LUM_THRESHOLD ? "#101216" : "#ffffff";
     if (badgeMode === "dot") {
+      const strokeW = Number(Math.min(3.4, Math.max(2.0, 2.8 * (0.6 + 0.4 * k))).toFixed(2));
+      const r = Number(Math.min(18, Math.max(7, 10.5 * k)).toFixed(2));
+      const cx = Number((64 - r - strokeW / 2 - 0.5).toFixed(2));
+      const cy = Number((r + strokeW / 2 + 0.5).toFixed(2));
       return [
-        ["circle", { cx: "51.5", cy: "12.5", r: "10.5", fill: badgeColors.fill, stroke: ring, "stroke-width": "3" }]
+        ["circle", { cx: String(cx), cy: String(cy), r: String(r), fill: badgeColors.fill, stroke: ring, "stroke-width": String(strokeW) }]
       ];
     }
     const label = safeCount > 99 ? "99+" : String(safeCount);
-    const w = label.length >= 3 ? 42 : (label.length === 2 ? 34 : 26);
-    const h = 26;
-    const x = 62 - w;
-    const y = 2;
-    const fs = label.length >= 3 ? 16 : 18.5;
+    const strokeW = Number(Math.min(3.2, Math.max(1.8, 2.6 * (0.6 + 0.4 * k))).toFixed(2));
+    const maxW = 64 - strokeW - 0.8;
+    const h = Number(Math.min(38, Math.max(19, 25 * k)).toFixed(2));
+    const rawW = label.length >= 3 ? h * 1.62 : (label.length === 2 ? h * 1.32 : h);
+    const w = Number(Math.min(maxW, rawW).toFixed(2));
+    const x = Number(Math.max(strokeW / 2 + 0.4, 64 - w - strokeW / 2 - 0.4).toFixed(2));
+    const y = Number((strokeW / 2 + 0.4).toFixed(2));
+    const rx = Number((h / 2).toFixed(2));
+    const fs = Number((
+      label.length >= 3
+        ? Math.min(h * 0.62, (w - 6) / 2.05)
+        : Math.min(h * 0.72, (w - 4) / (label.length === 1 ? 0.85 : 1.32))
+    ).toFixed(2));
     return [
-      ["rect", { x: String(x), y: String(y), width: String(w), height: String(h), rx: "13", fill: badgeColors.fill, stroke: ring, "stroke-width": "2.6" }],
+      ["rect", { x: String(x), y: String(y), width: String(w), height: String(h), rx: String(rx), fill: badgeColors.fill, stroke: ring, "stroke-width": String(strokeW) }],
       ["text", {
-        x: String(x + w / 2),
-        y: String(y + h / 2),
+        x: String(Number((x + w / 2).toFixed(2))),
+        y: String(Number((y + h / 2).toFixed(2))),
         fill: badgeColors.ink,
         "font-family": "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif",
         "font-size": String(fs),
@@ -1116,7 +1131,7 @@
     }
     const badgeColors = resolveFaviconBadgeColors(s, palette);
     const badgeMode = VALID_FAVICON_BADGE_MODES.has(s.faviconBadgeMode) ? s.faviconBadgeMode : "count";
-    const badgeShapes = buildFaviconBadgeShapes(badgeMode, unreadCount, badgeColors, palette);
+    const badgeShapes = buildFaviconBadgeShapes(badgeMode, unreadCount, badgeColors, palette, s.faviconBadgeScale);
     return [...shapes, ...badgeShapes];
   }
 

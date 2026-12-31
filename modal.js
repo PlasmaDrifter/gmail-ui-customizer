@@ -2534,6 +2534,7 @@
       currentSettings.faviconBadgeMode = GMC.DEFAULT_SETTINGS.faviconBadgeMode;
       currentSettings.faviconBadgeColorMode = GMC.DEFAULT_SETTINGS.faviconBadgeColorMode;
       currentSettings.faviconBadgeColor = GMC.DEFAULT_SETTINGS.faviconBadgeColor;
+      currentSettings.faviconBadgeScale = GMC.DEFAULT_SETTINGS.faviconBadgeScale;
       emitChange(true);
     });
     badgeHeader.appendChild(badgeResetBtn);
@@ -2603,12 +2604,23 @@
     customBadgeRow.appendChild(customBadgeLabel);
     customBadgeRow.appendChild(badgeColorBtn);
 
+    const badgeScale = makeRangeRow(
+      "Badge Size",
+      "gmcFaviconBadgeScale",
+      75,
+      150,
+      5,
+      "faviconBadgeScale",
+      "Adjust unread badge size on the favicon"
+    );
+
     badgeCard.appendChild(badgeHeader);
     badgeCard.appendChild(badgeModeLabel);
     badgeCard.appendChild(badgeModeGrid);
     badgeCard.appendChild(badgeColorModeLabel);
     badgeCard.appendChild(badgeColorModeGrid);
     badgeCard.appendChild(customBadgeRow);
+    badgeCard.appendChild(badgeScale.row);
     leftCol.appendChild(badgeCard);
 
     // Favicon Preset Card (Match Theme + all 10 Presets)
@@ -2690,6 +2702,7 @@
       faviconBadgeColorModeButtons: badgeColorModeButtons,
       faviconBadgeColorSwatch: badgeColorSwatch,
       faviconBadgeColorHex: badgeColorHex,
+      faviconBadgeScale: badgeScale,
       faviconPresetBadge: presetBadge,
       faviconPresetButtons: presetButtons,
       faviconPreviewCells: previewCells,
@@ -2819,6 +2832,7 @@
       s.faviconPreset,
       s.faviconBadgeMode,
       s.faviconBadgeColorMode,
+      s.faviconBadgeScale,
       badgeColors.fill,
       palette.bgSurface,
       palette.accentColor,
@@ -2880,6 +2894,7 @@
 
     refs.faviconBadgeColorSwatch.style.backgroundColor = badgeColors.fill;
     refs.faviconBadgeColorHex.textContent = badgeColors.fill.toUpperCase();
+    syncRangeControl(refs.faviconBadgeScale, s.faviconBadgeScale, `${s.faviconBadgeScale}%`);
 
     for (const cell of refs.faviconPreviewCells) {
       cell.iconSlot.textContent = "";

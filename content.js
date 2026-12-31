@@ -3299,6 +3299,7 @@
       palette.sidebarIconColor,
       palette.lineColor,
       s.faviconBadgeMode,
+      s.faviconBadgeScale,
       badgeColors.fill,
       unreadCount > 99 ? "99+" : unreadCount
     ].join("|");
