@@ -226,6 +226,24 @@ html[data-gmc-enabled="true"] div[role="navigation"] [role="button"] {
 }
 
 /* Compose button */
+html[data-gmc-enabled="true"] :is(.aic, .z0) {
+  height: auto !important;
+  min-height: 0 !important;
+  overflow: visible !important;
+  box-sizing: border-box !important;
+}
+
+/* Match expanded sidebar Compose row position/width dynamically to Gmail's real Inbox pill (.TO) */
+html[data-gmc-enabled="true"] :is(.aeN:not(.bhZ), .aeN.bym):not([data-gmc-nav-collapsed="true"]) [data-gmc-compose-wrap="true"] {
+  margin-left: var(--gmc-compose-offset-left, 0px) !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  margin-right: 0 !important;
+  width: auto !important;
+  max-width: none !important;
+  box-sizing: border-box !important;
+}
+
 html[data-gmc-enabled="true"] .T-I.T-I-KE.L3,
 html[data-gmc-enabled="true"] [gh="cm"],
 html[data-gmc-enabled="true"] [gh="cm"] *,
@@ -233,13 +251,65 @@ html[data-gmc-enabled="true"] div[role="navigation"] .T-I.T-I-KE.L3,
 html[data-gmc-enabled="true"] div[role="navigation"] .T-I.T-I-KE.L3 * {
   background-color: var(--gmc-accent) !important;
   color: var(--gmc-accent-text) !important;
-  border-radius: var(--gmc-radius) !important;
   box-shadow: none !important;
 }
 
 html[data-gmc-enabled="true"] .T-I.T-I-KE.L3,
-html[data-gmc-enabled="true"] [gh="cm"] {
-  border: var(--gmc-line-width) solid var(--gmc-line-color) !important;
+html[data-gmc-enabled="true"] [gh="cm"],
+html[data-gmc-enabled="true"] div[role="navigation"] .T-I.T-I-KE.L3 {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-sizing: border-box !important;
+  height: var(--gmc-compose-btn-height, 36px) !important;
+  min-height: 0 !important;
+  width: var(--gmc-compose-btn-width, auto) !important;
+  min-width: max-content !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  padding: 0 16px 0 13px !important;
+  gap: 8px !important;
+  border: 0 !important;
+  border-radius: var(--gmc-compose-btn-radius, 999px) !important;
+  font-size: var(--gmc-compose-btn-font-size, 13.5px) !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+}
+
+html[data-gmc-enabled="true"] .T-I.T-I-KE.L3::before,
+html[data-gmc-enabled="true"] [gh="cm"]::before {
+  width: var(--gmc-compose-btn-icon-size, 17px) !important;
+  min-width: var(--gmc-compose-btn-icon-size, 17px) !important;
+  height: var(--gmc-compose-btn-icon-size, 17px) !important;
+  min-height: var(--gmc-compose-btn-icon-size, 17px) !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background-color: transparent !important;
+  background-position: center !important;
+  background-repeat: no-repeat !important;
+  background-size: var(--gmc-compose-btn-icon-size, 17px) var(--gmc-compose-btn-icon-size, 17px) !important;
+  flex-shrink: 0 !important;
+}
+
+html[data-gmc-enabled="true"][data-gmc-accent-scheme="dark"] .T-I.T-I-KE.L3::before,
+html[data-gmc-enabled="true"][data-gmc-accent-scheme="dark"] [gh="cm"]::before {
+  filter: brightness(0) invert(1) !important;
+}
+
+html[data-gmc-enabled="true"][data-gmc-accent-scheme="light"] .T-I.T-I-KE.L3::before,
+html[data-gmc-enabled="true"][data-gmc-accent-scheme="light"] [gh="cm"]::before {
+  filter: brightness(0) !important;
+}
+
+html[data-gmc-enabled="true"] :is(
+  .aeN.bhZ:not(.bym),
+  .bhZ:not(.bym),
+  [data-gmc-nav-collapsed="true"]:not(.bym)
+) :is(.T-I.T-I-KE.L3, [gh="cm"]) {
+  width: var(--gmc-compose-btn-height, 36px) !important;
+  min-width: var(--gmc-compose-btn-height, 36px) !important;
+  padding: 0 !important;
+  gap: 0 !important;
 }
 
 html[data-gmc-enabled="true"] .T-I.T-I-KE.L3:hover,
@@ -259,12 +329,6 @@ html[data-gmc-enabled="true"][data-gmc-compose-btn-scaled="true"] :is(
   [data-gmc-nav-collapsed="true"]:not(.bym)
 ) :is(.T-I.T-I-KE.L3, [gh="cm"]) {
   zoom: min(var(--gmc-compose-btn-scale, 1), 1.15);
-}
-
-html[data-gmc-enabled="true"][data-gmc-compose-btn-scaled="true"] :is(.aic, .z0) {
-  height: auto !important;
-  min-height: 0 !important;
-  overflow: visible !important;
 }
 
 /* Navigation items & active pills */

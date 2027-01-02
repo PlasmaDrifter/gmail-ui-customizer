@@ -1447,6 +1447,7 @@
         navResizeRaf = globalScope.requestAnimationFrame(() => {
           navResizeRaf = null;
           syncCollapsedNavState();
+          syncComposeButtonGeometry();
         });
       });
     }
@@ -1458,6 +1459,96 @@
     }
   }
 
+  function clearComposeGeometry() {
+    const root = document.documentElement;
+    if (root) {
+      if ("--gmc-compose-offset-left" in appliedRootVars) {
+        delete appliedRootVars["--gmc-compose-offset-left"];
+        root.style.removeProperty("--gmc-compose-offset-left");
+      }
+      if ("--gmc-compose-track-width" in appliedRootVars) {
+        delete appliedRootVars["--gmc-compose-track-width"];
+        root.style.removeProperty("--gmc-compose-track-width");
+      }
+    }
+    for (const el of document.querySelectorAll("[data-gmc-compose-wrap]")) {
+      el.removeAttribute("data-gmc-compose-wrap");
+    }
+  }
+
+  function syncComposeButtonGeometry() {
+    const root = document.documentElement;
+    if (!root || !currentSettings.enabled) {
+      clearComposeGeometry();
+      return;
+    }
+    const navShell = document.querySelector(".aeN") || document.querySelector('div[role="navigation"]');
+    if (!navShell) {
+      clearComposeGeometry();
+      return;
+    }
+    const hasBym = navShell.classList.contains("bym");
+    const isCollapsed = !hasBym && (
+      navShell.getAttribute("data-gmc-nav-collapsed") === "true" ||
+      navShell.classList.contains("bhZ")
+    );
+    if (isCollapsed) {
+      clearComposeGeometry();
+      return;
+    }
+    const composeBtn = navShell.querySelector('.T-I.T-I-KE.L3, [gh="cm"]');
+    const composeWrap = composeBtn ? (composeBtn.closest(".z0") || composeBtn.parentElement) : null;
+    const nav = navShell.matches('div[role="navigation"]')
+      ? navShell
+      : navShell.querySelector('div[role="navigation"]');
+    if (!composeBtn || !composeWrap || !nav) {
+      clearComposeGeometry();
+      return;
+    }
+    // Measure the actual painted sidebar pill (.TO) rather than assuming Gmail's internal padding.
+    const ahs = nav.querySelector(".aHS-bnt");
+    const activeEl = nav.querySelector('[data-gmc-active-nav="true"]');
+    const candidates = [
+      ahs && ahs.closest(".TO"),
+      activeEl && activeEl.closest(".TO"),
+      nav.querySelector(".TO.nZ, .aim.ain > .TO"),
+      nav.querySelector(".TO")
+    ];
+    let inboxRect = null;
+    for (const cand of candidates) {
+      if (!cand) {
+        continue;
+      }
+      const r = cand.getBoundingClientRect();
+      if (r.width >= 120 && r.height > 0) {
+        inboxRect = r;
+        break;
+      }
+    }
+    if (!inboxRect) {
+      clearComposeGeometry();
+      return;
+    }
+    for (const prev of document.querySelectorAll("[data-gmc-compose-wrap]")) {
+      if (prev !== composeWrap) {
+        prev.removeAttribute("data-gmc-compose-wrap");
+      }
+    }
+    if (composeWrap.getAttribute("data-gmc-compose-wrap") !== "true") {
+      composeWrap.setAttribute("data-gmc-compose-wrap", "true");
+    }
+    // Use delta against our currently applied margin-left so nested wrappers never double-shift or drift.
+    const curOffset = parseFloat(appliedRootVars["--gmc-compose-offset-left"]) || 0;
+    const naturalBtnLeft = composeBtn.getBoundingClientRect().left - curOffset;
+    const offsetLeft = Math.round(inboxRect.left - naturalBtnLeft);
+    const zoomFactor = currentSettings.composeBtnScale && currentSettings.composeBtnScale !== 100
+      ? Math.max(0.5, currentSettings.composeBtnScale / 100)
+      : 1;
+    const trackWidth = Number((inboxRect.width / zoomFactor).toFixed(2));
+    setRootVar(root, "--gmc-compose-offset-left", `${offsetLeft}px`);
+    setRootVar(root, "--gmc-compose-track-width", `${trackWidth}px`);
+  }
+
   function syncCollapsedNavState() {
     if (!currentSettings.enabled) {
       for (const el of document.querySelectorAll("[data-gmc-nav-collapsed]")) {
@@ -1466,6 +1557,7 @@
       for (const el of document.querySelectorAll("[data-gmc-badge-pill]")) {
         el.removeAttribute("data-gmc-badge-pill");
       }
+      clearComposeGeometry();
       return;
     }
 
@@ -2739,6 +2831,7 @@
     }
     syncActiveSidebarItem();
     syncCollapsedNavState();
+    syncComposeButtonGeometry();
     syncRowControls();
     syncToolbarIcons();
     syncSettingsEditors();
@@ -2782,6 +2875,7 @@
         }
         if (run.nav) {
           syncCollapsedNavState();
+          syncComposeButtonGeometry();
           syncNavFolderIcons();
         }
         if (run.rowToolbar) {
@@ -3338,6 +3432,7 @@
     const badgeColors = GMC.resolveFaviconBadgeColors(s, palette);
     const sig = [
       s.faviconStyle,
+      s.faviconIconScale,
       palette.bgSurface,
       palette.accentColor,
       palette.textPrimary,
@@ -3628,6 +3723,9 @@
       syncHeaderLogo();
     }
     syncFavicon(false);
+    if (document.body) {
+      syncComposeButtonGeometry();
+    }
     if (enabledChanged && document.body) {
       resumeForcedPositions();
       syncAllUiHooks();

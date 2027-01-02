@@ -1170,6 +1170,85 @@
       min-height: 34px;
     }
 
+    .compose-slider-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px 12px;
+    }
+
+    .compose-width-row {
+      grid-column: span 2;
+    }
+
+    .compose-preview-slot {
+      width: 240px;
+      max-width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .compose-preview-ref {
+      width: 100%;
+      height: 22px;
+      border-radius: 999px;
+      background: rgba(128, 138, 156, 0.14);
+      border: 1px dashed rgba(128, 138, 156, 0.28);
+      display: flex;
+      align-items: center;
+      padding: 0 10px;
+      font-size: 10px;
+      color: #9ba5b8;
+      box-sizing: border-box;
+    }
+
+    @media (max-width: 640px) {
+      .compose-slider-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .compose-width-row {
+        grid-column: auto;
+      }
+    }
+
+    .compose-preview-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 14px;
+      border-radius: 9px;
+      border: 1px solid rgba(128, 138, 156, 0.24);
+      background: var(--gmc-compose-preview-bg, #181b20);
+      min-height: 60px;
+    }
+
+    .compose-preview-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-family: inherit;
+      font-weight: 600;
+      line-height: 1;
+      white-space: nowrap;
+      border: 0;
+      cursor: default;
+      user-select: none;
+      background: var(--gmc-preview-accent, #6ea8fe);
+      color: var(--gmc-preview-accent-text, #101216);
+      box-sizing: border-box;
+      flex-shrink: 0;
+    }
+
+    .compose-preview-btn svg {
+      display: block;
+      flex-shrink: 0;
+    }
+
     .preview-icons {
       display: inline-flex;
       align-items: center;
@@ -2195,7 +2274,7 @@
     const sidebarFontScale = makeRangeRow("Sidebar Text", "gmcSidebarFontScale", 85, 150, 5, "sidebarFontScale");
     const sidebarCountScale = makeRangeRow("Inbox Counts", "gmcSidebarCountScale", 85, 175, 5, "sidebarCountScale");
     const sidebarIconScale = makeRangeRow("Sidebar Icons", "gmcSidebarIconScale", 85, 150, 5, "sidebarIconScale");
-    const composeBtnScale = makeRangeRow("Compose Button", "gmcComposeBtnScale", 75, 150, 5, "composeBtnScale");
+    const composeBtnScale = makeRangeRow("Compose Scale", "gmcComposeBtnScale", 75, 150, 5, "composeBtnScale");
     const sidebarScaleGrid = makeEl("div", "slider-grid");
     sidebarScaleGrid.appendChild(sidebarFontScale.row);
     sidebarScaleGrid.appendChild(sidebarCountScale.row);
@@ -2246,6 +2325,66 @@
     );
     shortcutCard.appendChild(shortcutToggle.row);
 
+    // Full-Width Compose Button Pill Card
+    const composeCard = makeEl("div", "card tab-panel-full");
+    const composeHeader = makeEl("div", "card-header");
+    composeHeader.appendChild(makeEl("span", "card-title", "Compose Button"));
+    const composeResetBtn = makeEl("button", "btn", "Reset");
+    composeResetBtn.type = "button";
+    composeResetBtn.title = "Reset Compose button to Compact Pill defaults (36px, Auto width, Pill)";
+    composeResetBtn.addEventListener("click", () => {
+      currentSettings.composeBtnHeight = GMC.DEFAULT_SETTINGS.composeBtnHeight;
+      currentSettings.composeBtnWidth = GMC.DEFAULT_SETTINGS.composeBtnWidth;
+      currentSettings.composeBtnRadius = GMC.DEFAULT_SETTINGS.composeBtnRadius;
+      emitChange(true);
+    });
+    composeHeader.appendChild(composeResetBtn);
+
+    const composeBtnHeight = makeRangeRow("Height", "gmcComposeBtnHeight", 28, 56, 2, "composeBtnHeight", "Compose button height (default 36 px compact pill)");
+    const composeBtnWidth = makeRangeRow("Width", "gmcComposeBtnWidth", 49, 100, 1, null, "Width relative to sidebar Inbox pill (drag left for Auto, right up to 100% matching Inbox)");
+    composeBtnWidth.row.classList.add("compose-width-row");
+    composeBtnWidth.input.addEventListener("input", () => {
+      const val = Number(composeBtnWidth.input.value);
+      currentSettings.composeBtnWidth = val <= 49 ? 0 : val;
+      emitChange(false);
+    });
+    const composeBtnRadius = makeRangeRow("Roundness", "gmcComposeBtnRadius", 4, 28, 2, "composeBtnRadius", "Corner radius (values >= half the height form a full pill)");
+
+    const composeSliderGrid = makeEl("div", "compose-slider-grid");
+    composeSliderGrid.appendChild(composeBtnHeight.row);
+    composeSliderGrid.appendChild(composeBtnWidth.row);
+    composeSliderGrid.appendChild(composeBtnRadius.row);
+
+    const composePreviewBar = makeEl("div", "compose-preview-bar");
+    const composePreviewSlot = makeEl("div", "compose-preview-slot");
+    const composePreviewBtn = makeEl("span", "compose-preview-btn");
+    composePreviewBtn.setAttribute("aria-hidden", "true");
+    const pencilSvg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    pencilSvg.setAttribute("viewBox", "0 0 24 24");
+    pencilSvg.setAttribute("fill", "none");
+    pencilSvg.setAttribute("stroke", "currentColor");
+    pencilSvg.setAttribute("stroke-width", "2.1");
+    pencilSvg.setAttribute("stroke-linecap", "round");
+    pencilSvg.setAttribute("stroke-linejoin", "round");
+    const p1 = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    p1.setAttribute("d", "M12 20h9");
+    const p2 = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    p2.setAttribute("d", "M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z");
+    pencilSvg.appendChild(p1);
+    pencilSvg.appendChild(p2);
+    composePreviewBtn.appendChild(pencilSvg);
+    composePreviewBtn.appendChild(makeEl("span", "", "Compose"));
+    composePreviewSlot.appendChild(composePreviewBtn);
+    const composePreviewRef = makeEl("div", "compose-preview-ref", "Inbox pill width reference");
+    composePreviewRef.setAttribute("aria-hidden", "true");
+    composePreviewSlot.appendChild(composePreviewRef);
+    composePreviewBar.appendChild(composePreviewSlot);
+    composePreviewBar.appendChild(makeEl("span", "helper-text", "Live preview · Collapses cleanly to a circle in narrow rail"));
+
+    composeCard.appendChild(composeHeader);
+    composeCard.appendChild(composeSliderGrid);
+    composeCard.appendChild(composePreviewBar);
+
     leftCol.appendChild(spacingCard);
     leftCol.appendChild(linesCard);
     leftCol.appendChild(emailCard);
@@ -2254,6 +2393,7 @@
     rightCol.appendChild(shortcutCard);
     panel.appendChild(leftCol);
     panel.appendChild(rightCol);
+    panel.appendChild(composeCard);
 
     Object.assign(refsOut, {
       cornerRadius,
@@ -2271,6 +2411,12 @@
       sidebarIconScale,
       sidebarCountScale,
       composeBtnScale,
+      composeBtnHeight,
+      composeBtnWidth,
+      composeBtnRadius,
+      composePreviewBar,
+      composePreviewBtn,
+      composePreviewIcon: pencilSvg,
       logoBadge,
       logoButtons,
       showHeaderButton: shortcutToggle.input
@@ -2714,6 +2860,37 @@
     presetCard.appendChild(presetGrid);
     rightCol.appendChild(presetCard);
 
+    // Favicon Size Card (balances right column without increasing modal height)
+    const iconSizeCard = makeEl("div", "card");
+    const iconSizeHeader = makeEl("div", "card-header");
+    iconSizeHeader.appendChild(makeEl("span", "card-title", "Favicon Size"));
+    const iconSizeResetBtn = makeEl("button", "btn", "Reset");
+    iconSizeResetBtn.type = "button";
+    iconSizeResetBtn.title = "Reset favicon icon size to 100% (max browser tab slot size)";
+    iconSizeResetBtn.addEventListener("click", () => {
+      currentSettings.faviconIconScale = GMC.DEFAULT_SETTINGS.faviconIconScale;
+      emitChange(true);
+    });
+    iconSizeHeader.appendChild(iconSizeResetBtn);
+    const iconScale = makeRangeRow(
+      "Icon Scale",
+      "gmcFaviconIconScale",
+      50,
+      100,
+      5,
+      "faviconIconScale",
+      "Scales the icon artwork inside the fixed browser tab slot (100% is the maximum size browsers allow)"
+    );
+    const iconSizeNote = makeEl(
+      "span",
+      "helper-text",
+      "Browser tabs cap the slot at 100% (16px); lower values shrink the icon inside it."
+    );
+    iconSizeCard.appendChild(iconSizeHeader);
+    iconSizeCard.appendChild(iconScale.row);
+    iconSizeCard.appendChild(iconSizeNote);
+    rightCol.appendChild(iconSizeCard);
+
     // Full-Width Live Preview Card
     const previewCard = makeEl("div", "card tab-panel-full");
     const previewHeader = makeEl("div", "card-header");
@@ -2755,6 +2932,7 @@
       faviconBadgeTextColorSwatch: badgeTextColorSwatch,
       faviconBadgeTextColorHex: badgeTextColorHex,
       faviconBadgeScale: badgeScale,
+      faviconIconScale: iconScale,
       faviconPresetBadge: presetBadge,
       faviconPresetButtons: presetButtons,
       faviconPreviewCells: previewCells,
@@ -2882,6 +3060,7 @@
     const renderSig = [
       s.faviconStyle,
       s.faviconPreset,
+      s.faviconIconScale,
       s.faviconBadgeMode,
       s.faviconBadgeColorMode,
       s.faviconBadgeTextColorMode,
@@ -2913,7 +3092,8 @@
       if (entry.id === "default") {
         entry.thumb.appendChild(makeEl("span", "favicon-default-glyph", "M"));
       } else if (typeof GMC.createFaviconSvg === "function") {
-        const svg = GMC.createFaviconSvg(s, 0, document, 26, entry.id);
+        // Keep style selector thumbnails full-size for readability regardless of Icon Scale.
+        const svg = GMC.createFaviconSvg({ ...s, faviconIconScale: 100 }, 0, document, 26, entry.id);
         if (svg) {
           entry.thumb.appendChild(svg);
         }
@@ -2954,6 +3134,7 @@
     refs.faviconBadgeTextColorSwatch.style.backgroundColor = badgeColors.ink;
     refs.faviconBadgeTextColorHex.textContent = badgeColors.ink.toUpperCase();
     syncRangeControl(refs.faviconBadgeScale, s.faviconBadgeScale, `${s.faviconBadgeScale}%`);
+    syncRangeControl(refs.faviconIconScale, s.faviconIconScale, `${s.faviconIconScale}%`);
 
     for (const cell of refs.faviconPreviewCells) {
       cell.iconSlot.textContent = "";
@@ -3000,6 +3181,7 @@
     const tokens = GMC.computeThemeTokens(s, true);
     if (refs.dialog) {
       refs.dialog.style.setProperty("--gmc-preview-accent", tokens.vars["--gmc-accent"]);
+      refs.dialog.style.setProperty("--gmc-preview-accent-text", tokens.vars["--gmc-accent-text"]);
       refs.dialog.style.setProperty("--gmc-preview-header-text", tokens.vars["--gmc-header-text"]);
       refs.dialog.style.setProperty("--gmc-preview-header-bg", tokens.vars["--gmc-bg-header"]);
     }
@@ -3028,6 +3210,30 @@
     syncRangeControl(refs.sidebarIconScale, s.sidebarIconScale, `${s.sidebarIconScale}%`);
     syncRangeControl(refs.sidebarCountScale, s.sidebarCountScale, `${s.sidebarCountScale}%`);
     syncRangeControl(refs.composeBtnScale, s.composeBtnScale, `${s.composeBtnScale}%`);
+    syncRangeControl(refs.composeBtnHeight, s.composeBtnHeight, `${s.composeBtnHeight} px`);
+    syncRangeControl(
+      refs.composeBtnWidth,
+      s.composeBtnWidth > 0 ? s.composeBtnWidth : 49,
+      s.composeBtnWidth >= 100 ? "Full (100%)" : (s.composeBtnWidth > 0 ? `${s.composeBtnWidth}%` : "Auto")
+    );
+    const isComposePill = s.composeBtnRadius >= s.composeBtnHeight / 2;
+    syncRangeControl(
+      refs.composeBtnRadius,
+      s.composeBtnRadius,
+      isComposePill ? "Pill" : `${s.composeBtnRadius} px`
+    );
+    if (refs.composePreviewBar && refs.composePreviewBtn && refs.composePreviewIcon) {
+      refs.composePreviewBar.style.setProperty("--gmc-compose-preview-bg", tokens.vars["--gmc-bg-sidebar"]);
+      refs.composePreviewBtn.style.height = tokens.vars["--gmc-compose-btn-height"];
+      refs.composePreviewBtn.style.width = s.composeBtnWidth > 0 ? `${s.composeBtnWidth}%` : "auto";
+      refs.composePreviewBtn.style.minWidth = "max-content";
+      refs.composePreviewBtn.style.maxWidth = "100%";
+      refs.composePreviewBtn.style.padding = "0 16px 0 13px";
+      refs.composePreviewBtn.style.borderRadius = tokens.vars["--gmc-compose-btn-radius"];
+      refs.composePreviewBtn.style.fontSize = tokens.vars["--gmc-compose-btn-font-size"];
+      refs.composePreviewIcon.setAttribute("width", tokens.vars["--gmc-compose-btn-icon-size"].replace("px", ""));
+      refs.composePreviewIcon.setAttribute("height", tokens.vars["--gmc-compose-btn-icon-size"].replace("px", ""));
+    }
 
     for (const [key, swatch] of Object.entries(refs.colorSwatches)) {
       const tokenVar = OPTIONAL_TOKEN_MAP[key];

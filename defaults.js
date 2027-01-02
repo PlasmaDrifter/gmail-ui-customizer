@@ -311,6 +311,9 @@
     sidebarIconScale: 100,  // 85 to 150 %
     sidebarCountScale: 100, // 85 to 175 %
     composeBtnScale: 100,   // 75 to 150 %
+    composeBtnHeight: 36,   // 28 to 56 px
+    composeBtnWidth: 0,     // 0 = Auto, or 50 to 100 (% of sidebar Inbox pill width)
+    composeBtnRadius: 28,   // 4 to 28 px (>= height/2 -> 999px pill)
     unreadUseAccentColor: true,
     unreadAccentColor: PRESETS.charcoal.accentColor,
     unreadStripeWidth: 0,   // 0 to 6 px
@@ -320,6 +323,7 @@
     unreadBgBoost: 0,       // 0 to 40 %
     faviconStyle: "default",        // "default" | "tile" | "folded" | "outline" | "solid"
     faviconPreset: "auto",          // "auto" | key in PRESETS
+    faviconIconScale: 100,          // 50 to 100 %
     faviconBadgeMode: "count",      // "count" | "dot" | "none"
     faviconBadgeColorMode: "accent", // "accent" | "red" | "custom"
     faviconBadgeColor: FAVICON_CLASSIC_RED,
@@ -794,6 +798,17 @@
       sidebarIconScale: clampNumber(src.sidebarIconScale, DEFAULT_SETTINGS.sidebarIconScale, 85, 150),
       sidebarCountScale: clampNumber(src.sidebarCountScale, DEFAULT_SETTINGS.sidebarCountScale, 85, 175),
       composeBtnScale: clampNumber(src.composeBtnScale, DEFAULT_SETTINGS.composeBtnScale, 75, 150),
+      composeBtnHeight: clampNumber(src.composeBtnHeight, DEFAULT_SETTINGS.composeBtnHeight, 28, 56),
+      composeBtnWidth: (() => {
+        const n = parseFiniteNumber(src.composeBtnWidth);
+        if (!Number.isFinite(n) || n <= 0) {
+          return 0;
+        }
+        // Migrate legacy px values (>100) cleanly to percent of a 240px sidebar row.
+        const pct = n > 100 ? Math.round((n / 240) * 100) : Math.round(n);
+        return clamp(pct, 50, 100);
+      })(),
+      composeBtnRadius: clampNumber(src.composeBtnRadius, DEFAULT_SETTINGS.composeBtnRadius, 4, 28),
       unreadUseAccentColor: typeof src.unreadUseAccentColor === "boolean"
         ? src.unreadUseAccentColor
         : DEFAULT_SETTINGS.unreadUseAccentColor,
@@ -814,6 +829,7 @@
         (src.faviconPreset === "auto" || Object.prototype.hasOwnProperty.call(PRESETS, src.faviconPreset))
         ? src.faviconPreset
         : DEFAULT_SETTINGS.faviconPreset,
+      faviconIconScale: clampNumber(src.faviconIconScale, DEFAULT_SETTINGS.faviconIconScale, 50, 100),
       faviconBadgeMode: VALID_FAVICON_BADGE_MODES.has(src.faviconBadgeMode)
         ? src.faviconBadgeMode
         : DEFAULT_SETTINGS.faviconBadgeMode,
@@ -885,6 +901,14 @@
     const unreadBorder = mixHex(s.lineColor, unreadAccent, 0.72);
     const unreadTimePill = mixHex(unreadBg, unreadAccent, isDark ? 0.28 : 0.2);
 
+    const composeIsPill = s.composeBtnRadius >= s.composeBtnHeight / 2;
+    const composeBtnRadiusVal = composeIsPill ? "999px" : `${s.composeBtnRadius}px`;
+    const composeBtnIconSize = clamp(Math.round(s.composeBtnHeight * 0.46), 14, 22);
+    const composeBtnFontSize = s.composeBtnHeight <= 32 ? "13px" : (s.composeBtnHeight <= 40 ? "13.5px" : "14px");
+    const composeBtnWidthVal = s.composeBtnWidth > 0
+      ? `calc(var(--gmc-compose-track-width, 240px) * ${(s.composeBtnWidth / 100).toFixed(2)})`
+      : "auto";
+
     return {
       isDark,
       sidebarIsDark,
@@ -936,7 +960,12 @@
         "--gmc-font-scale": `${s.fontScale}%`,
         "--gmc-sidebar-font-size": `${((14 * s.sidebarFontScale) / 100).toFixed(2)}px`,
         "--gmc-sidebar-count-size": `${((12 * s.sidebarCountScale) / 100).toFixed(2)}px`,
-        "--gmc-compose-btn-scale": (s.composeBtnScale / 100).toFixed(3)
+        "--gmc-compose-btn-scale": (s.composeBtnScale / 100).toFixed(3),
+        "--gmc-compose-btn-height": `${s.composeBtnHeight}px`,
+        "--gmc-compose-btn-width": composeBtnWidthVal,
+        "--gmc-compose-btn-radius": composeBtnRadiusVal,
+        "--gmc-compose-btn-icon-size": `${composeBtnIconSize}px`,
+        "--gmc-compose-btn-font-size": composeBtnFontSize
       }
     };
   }
@@ -1130,6 +1159,16 @@
     ];
   }
 
+  function wrapIconShapesForScale(shapes, iconScale) {
+    const pct = clampNumber(iconScale, DEFAULT_SETTINGS.faviconIconScale, 50, 100);
+    if (pct >= 100) {
+      return shapes;
+    }
+    const k = pct / 100;
+    const offset = Number((32 * (1 - k)).toFixed(2));
+    return [["g", { transform: `translate(${offset} ${offset}) scale(${Number(k.toFixed(4))})` }, shapes]];
+  }
+
   function getFaviconRenderParts(settings, unreadCount = 0, styleOverride = null) {
     const s = settings || DEFAULT_SETTINGS;
     const styleId = styleOverride || s.faviconStyle;
@@ -1141,10 +1180,23 @@
     if (!shapes.length) {
       return null;
     }
+    const scaledShapes = wrapIconShapesForScale(shapes, s.faviconIconScale);
     const badgeColors = resolveFaviconBadgeColors(s, palette);
     const badgeMode = VALID_FAVICON_BADGE_MODES.has(s.faviconBadgeMode) ? s.faviconBadgeMode : "count";
     const badgeShapes = buildFaviconBadgeShapes(badgeMode, unreadCount, badgeColors, palette, s.faviconBadgeScale);
-    return [...shapes, ...badgeShapes];
+    return [...scaledShapes, ...badgeShapes];
+  }
+
+  function appendSvgPart(doc, parent, [tag, attrs, content]) {
+    const node = addSvgNode(doc, tag, attrs);
+    if (Array.isArray(content)) {
+      for (const child of content) {
+        appendSvgPart(doc, node, child);
+      }
+    } else if (typeof content === "string") {
+      node.textContent = content;
+    }
+    parent.appendChild(node);
   }
 
   function createFaviconSvg(settings, unreadCount = 0, doc = globalScope.document, size = 32, styleOverride = null) {
@@ -1161,12 +1213,8 @@
       height: size,
       "aria-hidden": "true"
     });
-    for (const [tag, attrs, textContent] of nodes) {
-      const node = addSvgNode(doc, tag, attrs);
-      if (typeof textContent === "string") {
-        node.textContent = textContent;
-      }
-      svg.appendChild(node);
+    for (const part of nodes) {
+      appendSvgPart(doc, svg, part);
     }
     return svg;
   }
@@ -1182,10 +1230,13 @@
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;");
 
-    const renderNode = ([tag, attrs, textContent]) => {
+    const renderNode = ([tag, attrs, content]) => {
       const attrStr = Object.entries(attrs).map(([k, v]) => `${k}="${esc(v)}"`).join(" ");
-      if (typeof textContent === "string") {
-        return `<${tag} ${attrStr}>${esc(textContent)}</${tag}>`;
+      if (Array.isArray(content)) {
+        return `<${tag} ${attrStr}>${content.map(renderNode).join("")}</${tag}>`;
+      }
+      if (typeof content === "string") {
+        return `<${tag} ${attrStr}>${esc(content)}</${tag}>`;
       }
       return `<${tag} ${attrStr}/>`;
     };
